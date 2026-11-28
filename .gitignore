@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env
+# env files; commit only the key-name template
+.env*
+!.env.example
 
 
 # vercel
@@ -42,6 +43,4 @@ yarn-error.log*
 next-env.d.ts
 
 # Prisma Client generated from the schema
-/generated/prisma
-
 /generated/prisma
