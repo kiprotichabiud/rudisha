@@ -1,19 +1,9 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import {
-  Bricolage_Grotesque,
-  DM_Mono,
-  DM_Sans,
-  Tourney,
-} from "next/font/google";
+import "@fontsource/braah-one/latin-400.css";
+import { DM_Mono, DM_Sans, Tourney } from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
 import "./globals.css";
-
-const displayFont = Bricolage_Grotesque({
-  variable: "--font-rudisha-display",
-  subsets: ["latin"],
-  weight: "700",
-});
 
 const sansFont = DM_Sans({
   variable: "--font-rudisha-sans",
@@ -49,7 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable} ${taglineFont.variable} h-full`}
+      className={`${sansFont.variable} ${monoFont.variable} ${taglineFont.variable} h-full`}
       style={fontVariables}
     >
       <body className="flex min-h-full flex-col font-sans antialiased">

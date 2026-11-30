@@ -4,7 +4,7 @@ The one place that says where the build stands. It must match reality, not the p
 
 **Last updated:** 2026-11-30
 **Current phase:** 1 · Design system and public site (bug fix)
-**Current unit:** Spec 01 · Tourney hero typography and footer prerender verified
+**Current unit:** Spec 01 · How It Works layout updated to match supplied screenshot
 
 Marks: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]` blocked.
 
@@ -111,9 +111,12 @@ Blocked or partly done because of Figma tool limits. Each item is a text or laye
 - 2026-11-30 · Spec 02 unit 2.2 implemented: added shadcn Input and Label with the CLI and built shared auth layout, field, one-time-code input and step bars. Typecheck and lint pass; build remains blocked by the existing `/faq` footer `new Date()` prerender issue. Figma screenshot comparison was unavailable; headings use the existing `font-display` token as specified.
 - 2026-11-30 · Spec 02 auth screens implemented: email/password sign-up and email verification, Google SSO callback, sign-in with email-code second factor, password reset by email code, consent checkbox and provisional terms/privacy routes. Typecheck and lint pass. Live Clerk transactions, browser visual/accessibility checks and final policy copy remain unverified; build remains blocked by the existing FAQ footer date.
 - 2026-11-30 · Spec 01 follow-up: connected the loaded Tourney font to the landing hero tagline; moved footer year evaluation out of render to fix Next.js cache-component prerendering. Formatting, typecheck, lint and production build pass.
+- 2026-11-30 · Switched the global display font to Braah One as requested and bundled it locally with `@fontsource/braah-one` after the Google Fonts fetch failed. Body and mono fonts are unchanged; typecheck, lint, format check and production build pass.
+- 2026-11-30 · Updated the How It Works section to the supplied two-column layout and compact vertical timeline. Removed partner/help-desk language; finder reviews remain part of ownership verification.
 
 ## Change log
 - 2026-11-30 · Spec 02 unit 2.2 shared auth components added; build still fails on the pre-existing FAQ footer date, and Figma comparison remains unavailable.
+- 2026-11-30 · Updated How It Works to match the supplied screenshot; preserved product rules by omitting help desks and retaining finder review. Responsive browser comparison remains unverified.
 - 2026-11-30 · Spec 02 unit 2.1 implementation recorded; auth runtime remains unverified and production build is blocked by the existing FAQ footer date.
 - 2026-11-29 · Changed the landing hero tagline to use Tourney Bold at the user's request; other display typography remains Bricolage Grotesque. Not visually verified.
 - 2026-11-28 · Reset. Rewrote the seven core files from the real Figma frames, archived the rest, listed all mismatches and open questions.

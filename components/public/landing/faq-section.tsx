@@ -5,11 +5,11 @@ export function LandingFaqSection() {
   return (
     <section
       id="faq"
-      className="scroll-mt-8 px-5 py-24 sm:px-8 lg:px-20 lg:py-32"
+      className=" px-5 py-24 sm:px-8 lg:px-20 lg:py-32"
     >
       <div className="mx-auto max-w-[1200px]">
         <Pill>FAQ</Pill>
-        <h2 className="mt-6 max-w-[800px] font-display text-4xl leading-[0.98] tracking-[-0.05em] sm:text-6xl">
+        <h2 className=" max-w-[800px] font-display text-4xl leading-[0.98] tracking-[-0.05em] sm:text-6xl">
           Good questions.
           <br />
           <span className="text-rust">Calm answers.</span>

@@ -32,7 +32,7 @@ Success = mint surface, green text. Error = rose surface, destructive text. Ther
 ## Typography
 | Role | Font | Variable |
 |---|---|---|
-| Display headings | Bricolage Grotesque Bold, tracking about −3%, line height about 1 | `--font-display` |
+| Display headings | Braah One, tracking about −3%, line height about 1 | `--font-display` |
 | UI and body | DM Sans (Regular, Medium, SemiBold) | `--font-sans` |
 | Labels, chips, step numbers | DM Mono, 11–12px, wide tracking, uppercase | `--font-mono` |
 
