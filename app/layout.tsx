@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Bricolage_Grotesque, DM_Mono, DM_Sans } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  DM_Mono,
+  DM_Sans,
+  Tourney,
+} from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
 import "./globals.css";
 
@@ -22,6 +27,12 @@ const monoFont = DM_Mono({
   weight: ["400", "500"],
 });
 
+const taglineFont = Tourney({
+  variable: "--font-rudisha-tourney",
+  subsets: ["latin"],
+  weight: "700",
+});
+
 const fontVariables = {
   "--font-display": "var(--font-rudisha-display)",
   "--font-sans": "var(--font-rudisha-sans)",
@@ -38,7 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable} h-full`}
+      className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable} ${taglineFont.variable} h-full`}
       style={fontVariables}
     >
       <body className="flex min-h-full flex-col font-sans antialiased">

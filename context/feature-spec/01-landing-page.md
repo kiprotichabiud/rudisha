@@ -20,7 +20,7 @@ Do them in order. After each unit, run its check, **stop and report**, and wait 
 ### 1.1 Tokens and fonts
 1. In `app/globals.css`, define the colour variables from `ui-context.md` (`--background`, `--foreground`, `--card`, `--primary`, `--secondary`, `--muted`, `--muted-foreground`, `--accent`, `--border`, `--input`, `--ring`, `--destructive`, `--paper`, `--rust`, `--green`, `--deep`, `--mint`, `--rose`) and map them with `@theme inline`. Re-point shadcn's semantic variables to these values. Light theme only; remove any dark-mode block.
 2. Add radius tokens `rounded-input` (18px), `rounded-card` (28px), `rounded-panel` (36px).
-3. Load Bricolage Grotesque (Bold), DM Sans (400, 500, 600) and DM Mono (400, 500) with `next/font/google`. Expose `--font-display`, `--font-sans`, `--font-mono` on `<html>` and as Tailwind `font-display`, `font-sans`, `font-mono`. Body uses DM Sans with `antialiased`.
+3. Load Bricolage Grotesque (Bold), DM Sans (400, 500, 600), DM Mono (400, 500) and Tourney (Bold, for the landing hero tagline) with `next/font/google`. Expose `--font-display`, `--font-sans`, `--font-mono` and `--font-rudisha-tourney` on `<html>`; other display text uses `font-display`. Body uses DM Sans with `antialiased`.
 4. Set page `<title>` to "Rudisha | Lost it. Found it. Handed back." and a short meta description.
 
 **Check:** a temporary test page (delete it afterwards) shows each colour, each font and each radius; `typecheck`, `lint`, `build` pass.

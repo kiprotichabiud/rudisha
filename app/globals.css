@@ -56,6 +56,7 @@
   --font-display: var(--font-rudisha-display);
   --font-sans: var(--font-rudisha-sans);
   --font-mono: var(--font-rudisha-mono);
+  --font-tourney: var(--font-rudisha-tourney);
   --radius-input: 18px;
   --radius-card: 28px;
   --radius-panel: 36px;

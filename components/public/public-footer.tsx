@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 
 const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
+const currentYear = new Date().getFullYear();
 
 export function PublicFooter() {
   return (
@@ -88,7 +89,7 @@ export function PublicFooter() {
 
         {/* Bottom bar */}
         <div className="flex flex-col gap-3 border-t border-background/10 py-5 text-xs text-background/40 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Rudisha. All rights reserved.</p>
+          <p>© {currentYear} Rudisha. All rights reserved.</p>
 
           <p className="font-mono tracking-wide">
             MADE WITH PURPOSE · NAIROBI, KENYA

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Menu } from "lucide-react";
+import { UserButton } from "@clerk/nextjs";
 
 import { AppButton } from "@/components/brand/app-button";
 import { Logo } from "@/components/brand/logo";
@@ -22,7 +23,7 @@ const links = [
   { label: "Safety", href: "/safety" },
 ];
 
-export function PublicNav() {
+export function PublicNav({ isSignedIn }: { isSignedIn: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -43,12 +44,23 @@ export function PublicNav() {
         ))}
       </nav>
       <div className="hidden items-center gap-3 min-[981px]:flex">
-        <AppButton asChild variant="ghost" size="compact">
-          <Link href="/sign-in">Sign in</Link>
-        </AppButton>
-        <AppButton asChild size="compact" arrow>
-          <Link href="/sign-up">Get started</Link>
-        </AppButton>
+        {isSignedIn ? (
+          <>
+            <AppButton asChild size="compact">
+              <Link href="/dashboard">Dashboard</Link>
+            </AppButton>
+            <UserButton />
+          </>
+        ) : (
+          <>
+            <AppButton asChild variant="ghost" size="compact">
+              <Link href="/sign-in">Sign in</Link>
+            </AppButton>
+            <AppButton asChild size="compact" arrow>
+              <Link href="/sign-up">Get started</Link>
+            </AppButton>
+          </>
+        )}
       </div>
       <div className="min-[981px]:hidden">
         <Sheet open={open} onOpenChange={setOpen}>
@@ -89,18 +101,35 @@ export function PublicNav() {
                   {link.label}
                 </Link>
               ))}
-              <Link
-                onClick={() => setOpen(false)}
-                className="rounded-input px-4 py-3 text-base hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-                href="/sign-in"
-              >
-                Sign in
-              </Link>
-              <AppButton asChild arrow className="mt-3">
-                <Link onClick={() => setOpen(false)} href="/sign-up">
-                  Get started
-                </Link>
-              </AppButton>
+              {isSignedIn ? (
+                <>
+                  <Link
+                    onClick={() => setOpen(false)}
+                    className="rounded-input px-4 py-3 text-base hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+                    href="/dashboard"
+                  >
+                    Dashboard
+                  </Link>
+                  <div className="px-4 py-3">
+                    <UserButton />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Link
+                    onClick={() => setOpen(false)}
+                    className="rounded-input px-4 py-3 text-base hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+                    href="/sign-in"
+                  >
+                    Sign in
+                  </Link>
+                  <AppButton asChild arrow className="mt-3">
+                    <Link onClick={() => setOpen(false)} href="/sign-up">
+                      Get started
+                    </Link>
+                  </AppButton>
+                </>
+              )}
             </nav>
           </SheetContent>
         </Sheet>

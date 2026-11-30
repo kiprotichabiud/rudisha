@@ -1,14 +1,43 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
-export default clerkMiddleware();
+import {
+  AFTER_SIGN_IN_PATH,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+} from "@/lib/auth-routes";
+
+const isPublicRoute = createRouteMatcher([
+  "/",
+  "/faq",
+  "/safety",
+  "/browse",
+  "/privacy",
+  "/terms",
+  "/forgot-password(.*)",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/sso-callback(.*)",
+]);
+
+const isAuthRoute = createRouteMatcher([SIGN_IN_PATH, SIGN_UP_PATH]);
+
+export default clerkMiddleware(async (auth, request) => {
+  const { userId } = await auth();
+
+  if (userId && isAuthRoute(request)) {
+    return NextResponse.redirect(new URL(AFTER_SIGN_IN_PATH, request.url));
+  }
+
+  if (!isPublicRoute(request)) {
+    await auth.protect();
+  }
+});
 
 export const config = {
   matcher: [
-    // Skip Next.js internals and static files unless a query string is present.
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    // Always run for API routes.
     "/(api|trpc)(.*)",
-    // Always run for Clerk frontend API routes.
     "/__clerk/(.*)",
   ],
 };

@@ -2,9 +2,9 @@
 
 The one place that says where the build stands. It must match reality, not the plan. Update it at the end of every unit.
 
-**Last updated:** 2026-11-29
-**Current phase:** 1 · Design system and public site
-**Current unit:** Spec 01 · Public site implemented; Figma visual review and Lighthouse checks remain
+**Last updated:** 2026-11-30
+**Current phase:** 1 · Design system and public site (bug fix)
+**Current unit:** Spec 01 · Tourney hero typography and footer prerender verified
 
 Marks: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]` blocked.
 
@@ -17,7 +17,9 @@ Marks: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]
 - [~] Unit 0.3 Clerk is installed and wired through `proxy.ts` and `<ClerkProvider>`; local key values are present, but runtime auth and `auth()` have not been verified.
 - [~] Unit 0.4 Prisma 7.10.1, Postgres adapter, schema, config, generated client, singleton and `db:check` script are present. Schema validation, client generation, typecheck and build pass. No Postgres service is available at the generated localhost URL; Docker was not used at the user's request.
 - [x] Unit 0.5 scripts, Prettier, ESLint, `.gitignore` and the architecture folder skeleton are present; `typecheck`, `lint`, `format:check` and `build` pass.
-- [~] Spec 01 implementation is in place: tokens/fonts, brand wrappers, public layout, landing page and FAQ. Figma comparison, browser-width screenshots and Lighthouse accessibility scores remain unverified because Figma and a browser automation tool are unavailable in this session.
+- [~] Spec 01 implementation is in place: tokens/fonts, brand wrappers, public layout, landing page and FAQ. The Tourney hero tagline and footer prerender issue are fixed; typecheck, lint, format check and production build pass. Figma comparison, browser-width screenshots and Lighthouse accessibility scores remain unverified.
+- [~] Spec 02 unit 2.1: Clerk route protection, auth route constants, dashboard placeholder and signed-in public navigation are implemented. Typecheck and lint pass. Production build reaches the existing `/faq` `new Date()` prerender failure in `components/public/public-footer.tsx`; auth redirects and Clerk runtime behavior remain unverified because no browser session or Clerk dashboard access is available.
+- [~] Spec 02 units 2.3–2.5: custom Clerk sign-up/email verification, sign-in (including email MFA when required), Google callback, password recovery, consent checkbox, and `/terms` and `/privacy` pilot-summary routes are implemented. Typecheck and lint pass. End-to-end email/Google flows, actual Clerk dashboard settings, responsive browser behavior, and approved legal policy copy remain unverified.
 - [ ] Initial repository files are untracked; there are no commits yet, so unit 0.6 cannot confirm they are committed.
 - Figma file: 12 frames. 8 original (01–08) and 4 we added (09 Verify ownership, 10 Handover, 11 Closure, 12 FAQ). Landing hero has a vector background layer. The landing nav already says "FAQs" instead of "Help desks". No `13 · Help desks` frame exists in the file.
 
@@ -48,9 +50,17 @@ Phases run in order. Specs are written one phase ahead, not all at once.
 - [~] 1.1 Colour tokens, semantic shadcn variables, radius scale, Google fonts and metadata; temporary token page returned HTTP 200 and was removed. Visual inspection remains pending.
 - [x] 1.2 shadcn Button, Badge, Accordion, Tabs and Sheet added by CLI; Rudisha `AppButton`, `Chip`, `Pill` and `Logo` wrappers added.
 - [~] 1.3 Public navbar, Sheet menu, footer and public layout added; support contact follows the empty-email rule. Keyboard and touch operation remain untested.
-- [~] 1.4 Landing sections and specified copy overrides implemented. Hero now uses an illustrated Nairobi background image and a straight-on iPhone-style dashboard mockup with a Dynamic Island. FAQ is included after “Start with a report” and before the shared footer. Typecheck and lint pass. Current full format check flags `components/public/public-footer.tsx`; production build fails prerendering `/faq` because that footer calls `new Date()`. Figma-only copy and visual comparison are unverified.
+- [~] 1.4 Landing sections and specified copy overrides implemented. Hero uses an illustrated Nairobi background image and a straight-on dashboard mockup. Tourney now styles the hero tagline. FAQ is included after “Start with a report” and before the shared footer. Typecheck, lint, format check and production build pass. Figma-only copy and visual comparison are unverified.
 - [~] 1.5 FAQ route and landing section reuse the accordion/tabs component and eight specified FAQ entries. Landing navigation links to `/#faq`. Filtering and keyboard interaction remain untested.
 - [~] 1.6 Responsive and accessibility rules added in code, including reduced-motion support. No 1440/1024/768/390 browser screenshots, keyboard interaction run-through or Lighthouse scores were available.
+
+## Phase 2 implementation (spec 02)
+- [~] 2.1 Route protection and auth plumbing implemented; typecheck and lint pass. Production build remains blocked by the pre-existing FAQ footer date during prerender. Clerk runtime redirects, public session navigation and configured dashboard auth settings are not verified.
+- [~] 2.2 Shared auth UI: shadcn Input and Label added by CLI; auth split layout, Field, OneTimeCodeInput and StepBars implemented. Typecheck and lint pass. Figma screenshot comparison could not be done because Figma tools are unavailable; production build remains blocked by the existing FAQ footer date.
+- [~] 2.3 Sign-up page and required legal-consent acknowledgement implemented with Clerk custom flow; live account creation and Google OAuth are not verified.
+- [~] 2.4 Email verification page and resend flow implemented; code delivery, verification and timing are not verified against the live Clerk instance.
+- [~] 2.5 Sign-in, Google callback, password-reset email-code flow and `/terms` plus `/privacy` summary pages implemented. User-selected destinations are resolved; final policy text requires approval.
+- [~] 2.6 Typecheck and lint pass. `format:check` reports existing formatting in `app/(app)/dashboard/page.tsx`, `app/layout.tsx` and `components/public/public-footer.tsx`. Production build compiles and typechecks but remains blocked by the pre-existing FAQ footer date. Browser/accessibility matrix and live Clerk transaction remain unverified.
 
 ## Figma clean-up (help desks and outdated copy)
 Blocked or partly done because of Figma tool limits. Each item is a text or layer change.
@@ -83,6 +93,7 @@ Blocked or partly done because of Figma tool limits. Each item is a text or laye
 15. Set `DATABASE_URL` in the ignored `.env` file to a reachable PostgreSQL instance and rerun `npm run db:check`; Docker was excluded by request. *(blocks completion of setup unit 0.4)*
 16. Connect Figma and compare Landing (01) and FAQ (12) at desktop/mobile widths; the Figma-only landing copy could not be read in this session. *(spec 01 visual verification)*
 17. Set `NEXT_PUBLIC_SUPPORT_EMAIL` if the footer and FAQ contact action should be active; it is empty in `.env.example`. *(spec 01)*
+18. Approve final Terms and Privacy Policy text before production. `/terms` and `/privacy` routes now contain explicitly provisional product summaries, not complete legal notices. *(spec 02)*
 
 ## Decisions
 - 2026-11-28 · Seven core files plus `AGENTS.md` are the only authoritative context. All else archived.
@@ -95,8 +106,16 @@ Blocked or partly done because of Figma tool limits. Each item is a text or laye
 - 2026-11 · Clerk file is `proxy.ts` on Next.js 16 (`middleware.ts` on 15 or older).
 - 2026-11 · Prisma stays on 7.x. A newer major exists and has not been evaluated.
 - 2026-11 · Ghost AI's context was used only as a model for structure (invariants, scoping, protected components).
+- 2026-11-30 · User authorized a Clerk password-reset flow, required sign-up consent, and sign-in using the auth split layout; user selected `/terms` and `/privacy` destinations. Routes currently show provisional summaries based only on product rules; obtain approved policy copy before production (open question 18).
+- 2026-11-30 · Spec 02 unit 2.1 implemented: explicit public allow-list, protected app route, auth path constants, dashboard placeholder and signed-in public nav. Typecheck and lint pass; build is blocked by the existing `/faq` footer `new Date()` prerender issue. Runtime behavior and Figma comparison remain unverified.
+- 2026-11-30 · Spec 02 unit 2.2 implemented: added shadcn Input and Label with the CLI and built shared auth layout, field, one-time-code input and step bars. Typecheck and lint pass; build remains blocked by the existing `/faq` footer `new Date()` prerender issue. Figma screenshot comparison was unavailable; headings use the existing `font-display` token as specified.
+- 2026-11-30 · Spec 02 auth screens implemented: email/password sign-up and email verification, Google SSO callback, sign-in with email-code second factor, password reset by email code, consent checkbox and provisional terms/privacy routes. Typecheck and lint pass. Live Clerk transactions, browser visual/accessibility checks and final policy copy remain unverified; build remains blocked by the existing FAQ footer date.
+- 2026-11-30 · Spec 01 follow-up: connected the loaded Tourney font to the landing hero tagline; moved footer year evaluation out of render to fix Next.js cache-component prerendering. Formatting, typecheck, lint and production build pass.
 
 ## Change log
+- 2026-11-30 · Spec 02 unit 2.2 shared auth components added; build still fails on the pre-existing FAQ footer date, and Figma comparison remains unavailable.
+- 2026-11-30 · Spec 02 unit 2.1 implementation recorded; auth runtime remains unverified and production build is blocked by the existing FAQ footer date.
+- 2026-11-29 · Changed the landing hero tagline to use Tourney Bold at the user's request; other display typography remains Bricolage Grotesque. Not visually verified.
 - 2026-11-28 · Reset. Rewrote the seven core files from the real Figma frames, archived the rest, listed all mismatches and open questions.
 - 2026-11-28 · Setup unit 0.1 verified: Next.js 16.4.6 App Router, strict TypeScript, typecheck, and a local HTTP 200 response. Next up is unit 0.2.
 - 2026-11-28 · Setup unit 0.2 verified: initialized shadcn/ui config, installed its required packages, added the class helper and empty UI folder; `npm run build` passes. Next up is unit 0.3 (Clerk).

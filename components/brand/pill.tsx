@@ -11,7 +11,7 @@ export function Pill({
     <span
       {...props}
       className={cn(
-        "inline-flex h-[30px] items-center gap-2 rounded-full bg-accent px-3 font-mono text-[11px] tracking-[0.08em] text-rust uppercase",
+        "inline-flex h-[30px] items-center gap-2 rounded-full bg-accent px-3 text-[8px] tracking-[0.08em] text-rust uppercase",
         className,
       )}
     >
