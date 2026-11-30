@@ -3,8 +3,8 @@
 The one place that says where the build stands. It must match reality, not the plan. Update it at the end of every unit.
 
 **Last updated:** 2026-11-30
-**Current phase:** 1 · Design system and public site (bug fix)
-**Current unit:** Spec 01 · How It Works layout updated to match supplied screenshot
+**Current phase:** 2 · Auth and onboarding
+**Current unit:** Spec 03 · Onboarding screen and sign-in routing implemented; live Clerk flow pending
 
 Marks: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]` blocked.
 
@@ -62,6 +62,12 @@ Phases run in order. Specs are written one phase ahead, not all at once.
 - [~] 2.5 Sign-in, Google callback, password-reset email-code flow and `/terms` plus `/privacy` summary pages implemented. User-selected destinations are resolved; final policy text requires approval.
 - [~] 2.6 Typecheck and lint pass. `format:check` reports existing formatting in `app/(app)/dashboard/page.tsx`, `app/layout.tsx` and `components/public/public-footer.tsx`. Production build compiles and typechecks but remains blocked by the pre-existing FAQ footer date. Browser/accessibility matrix and live Clerk transaction remain unverified.
 
+## Phase 2 implementation (spec 03)
+- [~] 3.1 Onboarding route, redirect constants, shared eight-area list, and Clerk `publicMetadata` save action implemented. Typecheck, lint, and production build pass. Signed-out redirect and live sign-up/metadata persistence were not exercised; the Figma frame was unavailable in this session. Unit 3.1 is recorded complete in code, with end-to-end verification still pending.
+- [~] 3.2 `ChoiceCard`, `AreaChip`, and `AreaPicker` implemented using the shared area list. The temporary preview route was removed after use. Typecheck, lint, and production build pass. `format:check` still flags the pre-existing `components/public/landing/closing-cta-section.tsx` and `components/public/landing/faq-section.tsx`; no Figma comparison or browser keyboard/responsive check was available.
+- [~] 3.3 The `/onboarding` screen now renders the cards, area picker, save/skip actions, pending and error states, with lost/found actions temporarily leading to the dashboard. Typecheck, lint, and production build pass. Live sign-up, metadata persistence, and Figma/browser comparison remain unverified.
+- [~] 3.4 Existing signed-in users without `onboardingComplete` are redirected to `/onboarding` by the protected app layout; the onboarding route is kept in a separate route group to avoid a redirect loop and remains protected by Clerk middleware plus `auth.protect()`. Typecheck, lint, and production build pass. Live sign-in and account matrix remain unverified.
+
 ## Figma clean-up (help desks and outdated copy)
 Blocked or partly done because of Figma tool limits. Each item is a text or layer change.
 - [ ] 01 Landing: trust row "HELP DESK HANDOVERS"; step 5 text ("Meet at a partner help desk…"); trust item 03 ("The finder or help desk…"); toast "Reviewed 0.4 s after you tap"
@@ -107,6 +113,7 @@ Blocked or partly done because of Figma tool limits. Each item is a text or laye
 - 2026-11 · Prisma stays on 7.x. A newer major exists and has not been evaluated.
 - 2026-11 · Ghost AI's context was used only as a model for structure (invariants, scoping, protected components).
 - 2026-11-30 · User authorized a Clerk password-reset flow, required sign-up consent, and sign-in using the auth split layout; user selected `/terms` and `/privacy` destinations. Routes currently show provisional summaries based only on product rules; obtain approved policy copy before production (open question 18).
+- 2026-11-30 · Spec 03 unit 3.1: new users go to `/onboarding`; onboarding completion and selected area IDs are saved in Clerk `publicMetadata` as specified, with the eight areas kept in `lib/areas.ts`. Lost/found destinations remain dashboard placeholders until report routes exist. Figma inspection and live Clerk flow remain unverified.
 - 2026-11-30 · Spec 02 unit 2.1 implemented: explicit public allow-list, protected app route, auth path constants, dashboard placeholder and signed-in public nav. Typecheck and lint pass; build is blocked by the existing `/faq` footer `new Date()` prerender issue. Runtime behavior and Figma comparison remain unverified.
 - 2026-11-30 · Spec 02 unit 2.2 implemented: added shadcn Input and Label with the CLI and built shared auth layout, field, one-time-code input and step bars. Typecheck and lint pass; build remains blocked by the existing `/faq` footer `new Date()` prerender issue. Figma screenshot comparison was unavailable; headings use the existing `font-display` token as specified.
 - 2026-11-30 · Spec 02 auth screens implemented: email/password sign-up and email verification, Google SSO callback, sign-in with email-code second factor, password reset by email code, consent checkbox and provisional terms/privacy routes. Typecheck and lint pass. Live Clerk transactions, browser visual/accessibility checks and final policy copy remain unverified; build remains blocked by the existing FAQ footer date.
@@ -115,6 +122,9 @@ Blocked or partly done because of Figma tool limits. Each item is a text or laye
 - 2026-11-30 · Updated the How It Works section to the supplied two-column layout and compact vertical timeline. Removed partner/help-desk language; finder reviews remain part of ownership verification.
 
 ## Change log
+- 2026-11-30 · Completed spec 03 units 3.3–3.4 after the user reported the screen was not visible. Added the onboarding screen, save states and error message, and routed incomplete signed-in accounts through onboarding. Typecheck, lint, and production build pass. Live Clerk/browser checks remain pending; format check still reports the two existing landing files.
+- 2026-11-30 · Spec 03 unit 3.2 implemented: added the onboarding choice cards and area selection components. Preview route removed. Typecheck, lint, and build pass; format check reports two pre-existing landing component files, and Figma comparison remains unavailable.
+- 2026-11-30 · Spec 03 unit 3.1 implemented: onboarding route and Clerk metadata action added. Typecheck, lint, and production build pass. Figma and live Clerk verification remain pending; proceed to unit 3.2 after review.
 - 2026-11-30 · Spec 02 unit 2.2 shared auth components added; build still fails on the pre-existing FAQ footer date, and Figma comparison remains unavailable.
 - 2026-11-30 · Updated How It Works to match the supplied screenshot; preserved product rules by omitting help desks and retaining finder review. Responsive browser comparison remains unverified.
 - 2026-11-30 · Spec 02 unit 2.1 implementation recorded; auth runtime remains unverified and production build is blocked by the existing FAQ footer date.

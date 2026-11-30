@@ -4,7 +4,11 @@ export const VERIFY_PATH = "/sign-up/verify";
 export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const SSO_CALLBACK_PATH = "/sso-callback";
 export const AFTER_SIGN_IN_PATH = "/dashboard";
-export const AFTER_SIGN_UP_PATH = "/dashboard";
+export const AFTER_SIGN_UP_PATH = "/onboarding";
+export const ONBOARDING_PATH = "/onboarding";
+export const AFTER_ONBOARDING_PATH = "/dashboard";
+export const REPORT_LOST_PATH = "/report/lost";
+export const REPORT_FOUND_PATH = "/report/found";
 
 export function getSafeRedirectPath(value: string | null): string | null {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
