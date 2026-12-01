@@ -31,7 +31,7 @@ Rudisha is a lost-and-found web app for Nairobi. Owners report lost items, finde
 - Never commit secrets. `.env.local` is never committed; `.env.example` lists names only.
 
 ## Commands (available after spec 00 is done)
-`npm run dev` · `npm run typecheck` · `npm run lint` · `npm run format:check` · `npm run build` · `npm run db:check`
+`npm run dev` · `npm run typecheck` · `npm run lint` · `npm run format:check` · `npm run test` · `npm run build` · `npm run db:check`
 
 ## When you finish a task
 1. Update `context/progress-tracker.md`: tick only what works end to end, update "Last updated" and "Current unit", add a change-log line.

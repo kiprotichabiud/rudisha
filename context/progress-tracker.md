@@ -2,9 +2,9 @@
 
 The one place that says where the build stands. It must match reality, not the plan. Update it at the end of every unit.
 
-**Last updated:** 2026-11-30
-**Current phase:** 2 · Auth and onboarding
-**Current unit:** Spec 03 · Onboarding screen and sign-in routing implemented; live Clerk flow pending
+**Last updated:** 2026-12-01
+**Current phase:** 4 · Reports
+**Current unit:** Spec 04 · Core wizard path implemented; photo storage and Figma visual verification blocked
 
 Marks: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]` blocked.
 
@@ -15,7 +15,14 @@ Marks: `[ ]` not started · `[~]` in progress · `[x]` done and verified · `[!]
 - [x] `npm run dev` starts and the home page returns HTTP 200.
 - [x] Unit 0.2 shadcn/ui initialized: `components.json`, `components/ui/`, and `lib/utils.ts` exist; required packages are installed. Production build passes.
 - [~] Unit 0.3 Clerk is installed and wired through `proxy.ts` and `<ClerkProvider>`; local key values are present, but runtime auth and `auth()` have not been verified.
-- [~] Unit 0.4 Prisma 7.10.1, Postgres adapter, schema, config, generated client, singleton and `db:check` script are present. Schema validation, client generation, typecheck and build pass. No Postgres service is available at the generated localhost URL; Docker was not used at the user's request.
+- [x] Unit 0.4 Prisma 7.10.1, Postgres adapter, schema, config, generated client, singleton and `db:check` script are present. Schema validation, client generation, typecheck and build pass. The configured remote PostgreSQL connection is available and `db:check` passes.
+- [x] Spec 03b unit 3b.1: User/Area/UserArea schema, reviewed additive migration SQL, and idempotent area seed are implemented. Migration applied successfully to the configured PostgreSQL database; seed ran twice. Prisma validation, client generation, typecheck, lint, build, `db:check`, targeted Prettier check, and `git diff --check` pass. Full `format:check` still reports the two pre-existing landing components.
+- [~] Spec 03b unit 3b.2: added server-only Clerk-to-app-user upsert and transactional onboarding-area replacement, retaining Clerk `publicMetadata` updates. Unknown slugs are dropped; skip clears saved areas; suspended users are blocked. Typecheck, lint, build and targeted Prettier check pass. A live signed-in Clerk flow could not be exercised, so mapping and metadata/database synchronization remain unverified end to end.
+- [x] Spec 04 revised unit 4.1: added private `description` and `identifiers`, plus `ReportPhoto` metadata with unique storage key, per-report position, and cascade deletion. Applied additive migration `20261201020000_report_private_details_photos`; ran the combined area/category seed twice. Prisma validation/generation, typecheck, lint, build and `db:check` pass. A separate fresh-database migration run remains unverified.
+- [x] Spec 04 revised unit 4.2: extended step/full-report Zod schemas for private description and identifiers; added photo validation (JPEG/PNG/WebP, max 5 MB, max 3); retained owner-only draft services and transactional submit; added tests for photo type, size and count. `test` (13 tests), typecheck, lint and build pass.
+- [~] Spec 04 unit 4.3: connected `/reports/new/lost` and the owner-only `/reports/[id]/edit?step=…` route to the shared wizard. The client shell has debounced autosave, failure/retry status, preview, stepper and save-and-exit. Database reload, failure recovery and browser rendering have not been manually verified; local TypeScript/lint commands stalled during this turn.
+- [~] Spec 04 unit 4.4: wired four-step navigation and step-specific Zod validation; added field-level text areas and retained partial-draft saving. The location controls are native HTML inputs, so the required shadcn CLI components (Select, Popover, Calendar, Textarea, Radio Group, Sonner) are still outstanding. Check commands did not complete.
+- [~] Spec 04 units 4.5, 4.7 and 4.8: implemented the written Where & when controls, illustrative radius map, review summaries, submit action and dashboard success message; item description and private-detail fields are present. This is based on written requirements only, not a Figma comparison. Photo upload, private storage and photo review are not implemented because unit 4.6 requires a human-selected provider and dev credentials. End-to-end submit, toast, responsive and accessibility checks remain pending.
 - [x] Unit 0.5 scripts, Prettier, ESLint, `.gitignore` and the architecture folder skeleton are present; `typecheck`, `lint`, `format:check` and `build` pass.
 - [~] Spec 01 implementation is in place: tokens/fonts, brand wrappers, public layout, landing page and FAQ. The Tourney hero tagline and footer prerender issue are fixed; typecheck, lint, format check and production build pass. Figma comparison, browser-width screenshots and Lighthouse accessibility scores remain unverified.
 - [~] Spec 02 unit 2.1: Clerk route protection, auth route constants, dashboard placeholder and signed-in public navigation are implemented. Typecheck and lint pass. Production build reaches the existing `/faq` `new Date()` prerender failure in `components/public/public-footer.tsx`; auth redirects and Clerk runtime behavior remain unverified because no browser session or Clerk dashboard access is available.
@@ -86,22 +93,25 @@ Blocked or partly done because of Figma tool limits. Each item is a text or laye
 2. "Phone (optional)" on sign-up: why do we collect it, and is it a Clerk attribute or an app field? The design says phone numbers are never shared. *(phase 2)*
 3. "OR" button on sign-up: which social provider? *(phase 2)*
 4. What does the finder choose for "where is the item now?" without help desks? (for example "I still have it" and "I left it with someone")? *(phase 4)*
-5. Photos: required or optional, how many, moderation. Storage provider. *(phase 4)*
+5. Choose an S3-compatible photo-storage provider and provide development credentials before Feature 04 unit 4.6; the revised spec explicitly stops there until this is decided. *(phase 4)*
 6. Match threshold and how time is scored inside Location, Text and Attributes. *(phase 5)*
 7. Code direction (owner shows, finder enters) and lifetime (24 h assumed), lock after 5 wrong entries (assumed). *(phase 7)*
 8. Safety tips and a "report a problem" action, since no staff are present. *(phase 7)*
 9. Notifications: email only, or also SMS or WhatsApp. *(phase 5)*
 10. Abuse and fraud moderation without staff. *(phase 8)*
-11. Test runner (Vitest proposed). *(phase 1)*
 12. Languages: English only, or Kiswahili too. *(later)*
 13. Map provider for the location picker. *(phase 4)*
-14. Verify Clerk runtime auth and `auth()` using the local development keys already present in `.env.local`. *(setup unit 0.3)*
-15. Set `DATABASE_URL` in the ignored `.env` file to a reachable PostgreSQL instance and rerun `npm run db:check`; Docker was excluded by request. *(blocks completion of setup unit 0.4)*
+14. Verify Clerk runtime auth, app-user mapping, and onboarding metadata/`UserArea` sync with a live signed-in account. *(setup unit 0.3 and Spec 03b unit 3b.2)*
+15. Verify the full migration chain on a fresh PostgreSQL database; this unit was applied to the configured database that already contained the app-data foundation migration. *(Spec 04 unit 4.1)*
 16. Connect Figma and compare Landing (01) and FAQ (12) at desktop/mobile widths; the Figma-only landing copy could not be read in this session. *(spec 01 visual verification)*
 17. Set `NEXT_PUBLIC_SUPPORT_EMAIL` if the footer and FAQ contact action should be active; it is empty in `.env.example`. *(spec 01)*
 18. Approve final Terms and Privacy Policy text before production. `/terms` and `/privacy` routes now contain explicitly provisional product summaries, not complete legal notices. *(spec 02)*
+19. Connect Figma/get_design_context for frames `5:175`, `5:176` and `5:187` to verify wizard spacing, typography and structure; the current tools do not expose Figma, so the current screen follows written measurements only. *(Spec 04 visual acceptance)*
 
 ## Decisions
+- 2026-12-01 · Spec 04 unit 4.1: `windowStart` and `windowEnd` are nullable integer minutes after midnight, an allowed representation in the spec. Category slugs are normalized from the specified category names. Revised spec fields `description`, `identifiers`, and `ReportPhoto` are additive; description and identifiers are private.
+- 2026-12-01 · Spec 04 unit 4.2: use Zod for boundary validation and Vitest 3.2.4 for tests; Vitest 3 fits the existing Node type version. Category and area existence/active checks run in the service against PostgreSQL. Dates are compared by calendar date in Africa/Nairobi.
+- 2026-12-01 · User approved the minimum Spec 03b data foundation as required prerequisite work for Feature 04. `User.isSuspended` is a boolean defaulting to false; protected services must block suspended users.
 - 2026-11-28 · Seven core files plus `AGENTS.md` are the only authoritative context. All else archived.
 - 2026-11-28 · Source of truth: product rules for behaviour, Figma for layout. Mismatches are listed here, not guessed.
 - 2026-11-28 · Match score parts are Location /30, Text similarity /40, Attributes /30 (read from Figma 08). Earlier drafts were wrong.
@@ -122,6 +132,17 @@ Blocked or partly done because of Figma tool limits. Each item is a text or laye
 - 2026-11-30 · Updated the How It Works section to the supplied two-column layout and compact vertical timeline. Removed partner/help-desk language; finder reviews remain part of ownership verification.
 
 ## Change log
+- 2026-12-01 · Revised Feature 04 units 4.1–4.2: added `Report.description`, `Report.identifiers`, `ReportPhoto`, and photo upload metadata validation. Applied migration `20261201020000_report_private_details_photos`; seeded reference data twice; `test` (13), typecheck, lint, build and `db:check` pass. Fresh-database migration and storage provider remain open.
+  - 2026-12-01 · Revised Feature 04 unit 4.3 work in progress: replaced the standalone lost-item page with the shared wizard shell and connected the owner-only saved-draft URL. Verification is pending because local check processes stalled and Vitest hit a sandbox access error. The required Figma frame is unavailable; no claim of visual match is made.
+  - 2026-12-01 · Continued Feature 04 UI: replaced placeholder steps with item, where-and-when, private-details and review forms; added step validation, illustrative radius controls, review edit links, submit navigation and a dashboard success notice. Photo upload remains blocked at unit 4.6 pending storage provider and dev credentials; required shadcn primitives and Figma visual verification remain outstanding. Typecheck/lint did not return before timeout; no browser check was completed.
+- 2026-12-01 · Fixed the lost-report entry point: onboarding now routes to `/reports/new/lost` instead of the dashboard, and added the first report screen with category/title fields and draft saving. Typecheck, lint and build pass. The rest of the wizard remains in progress pending Figma context for its shared shell and designed step.
+- 2026-12-01 · Spec 04 unit 4.2 completed: added `lib/validation/report-lost.ts`, report service and server actions, and 11 schema/service tests using Zod and Vitest 3.2.4. Test, typecheck, lint, and build pass. Full format check still flags the two pre-existing landing files. Paused before wizard UI because the required Figma design context is unavailable; recorded under open question 19.
+- 2026-12-01 · Spec 04 unit 4.1 implemented: added ReportType/ReportStatus, Category and Report with public/private comments and required indexes; reviewed and applied additive migration `20261201010000_report_lost`; extended and ran the idempotent category/area seed twice. Prisma validation/generation, typecheck, lint, build, `db:check`, and targeted formatting pass. A separate fresh-database migration run remains unverified. Stopped at the unit boundary before 4.2.
+- 2026-12-01 · Spec 03b unit 3b.1 completed: added UserRole, User, Area and UserArea models, reviewed and applied the generated migration, and ran the idempotent Area seed twice. Prisma validation/generation, typecheck, lint, production build, `db:check`, targeted Prettier check and `git diff --check` pass. Full `format:check` still reports pre-existing formatting in two landing components. Stopped at the required unit boundary before adding the Clerk helper or Feature 04 schema.
+- 2026-12-01 · Spec 03b unit 3b.2 implemented: added server-only Clerk user mapping and transactional onboarding `UserArea` synchronization while retaining the existing Clerk metadata write. Unknown areas are dropped; empty selection clears saved areas; suspended users are blocked. Typecheck, lint, build and targeted formatting pass. Live Clerk mapping and metadata/database synchronization remain unverified. Stopped at the required unit boundary before Feature 04 unit 4.1.
+- 2026-12-01 · User authorized implementing Feature 04 and its missing prerequisites. Approved Spec 03b and started foundation unit 3b.1; no Feature 04 schema is added until the foundation checkpoint is complete.
+- 2026-12-01 · Drafted Spec 03b for the missing User/Area/UserArea foundation, Clerk-to-User helper, and onboarding-area sync after Spec 04 preflight found these prerequisites absent. No feature code or schema changes made; approval and suspended-user representation are pending.
+- 2026-12-01 · Spec 04 preflight stopped before implementation: the current Prisma schema is empty, with no migrations, category/area seed, or Clerk-to-`User` helper. Recorded the prerequisite blocker under open question 19; no report feature code was added.
 - 2026-11-30 · Completed spec 03 units 3.3–3.4 after the user reported the screen was not visible. Added the onboarding screen, save states and error message, and routed incomplete signed-in accounts through onboarding. Typecheck, lint, and production build pass. Live Clerk/browser checks remain pending; format check still reports the two existing landing files.
 - 2026-11-30 · Spec 03 unit 3.2 implemented: added the onboarding choice cards and area selection components. Preview route removed. Typecheck, lint, and build pass; format check reports two pre-existing landing component files, and Figma comparison remains unavailable.
 - 2026-11-30 · Spec 03 unit 3.1 implemented: onboarding route and Clerk metadata action added. Typecheck, lint, and production build pass. Figma and live Clerk verification remain pending; proceed to unit 3.2 after review.

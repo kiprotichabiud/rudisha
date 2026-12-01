@@ -7,7 +7,7 @@ export const AFTER_SIGN_IN_PATH = "/dashboard";
 export const AFTER_SIGN_UP_PATH = "/onboarding";
 export const ONBOARDING_PATH = "/onboarding";
 export const AFTER_ONBOARDING_PATH = "/dashboard";
-export const REPORT_LOST_PATH = "/report/lost";
+export const REPORT_LOST_PATH = "/reports/new/lost";
 export const REPORT_FOUND_PATH = "/report/found";
 
 export function getSafeRedirectPath(value: string | null): string | null {

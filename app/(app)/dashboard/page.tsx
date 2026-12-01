@@ -2,7 +2,13 @@ import { Suspense } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { auth, currentUser } from "@clerk/nextjs/server";
 
-export default function DashboardPage() {
+import { LostReportFiledToast } from "@/components/reports/lost-report-filed-toast";
+
+export default function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filed?: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -11,14 +17,18 @@ export default function DashboardPage() {
         </main>
       }
     >
-      <DashboardContent />
+      <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function DashboardContent() {
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ filed?: string }>;
+}) {
   await auth.protect();
-  const user = await currentUser();
+  const [user, query] = await Promise.all([currentUser(), searchParams]);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-16 sm:px-8 xl:px-20">
@@ -35,6 +45,7 @@ async function DashboardContent() {
         </p>
       </div>
       <UserButton />
+      <LostReportFiledToast show={query.filed === "lost"} />
       {/* Placeholder until the dashboard feature is built. */}
     </main>
   );

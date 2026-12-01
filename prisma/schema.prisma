@@ -4,11 +4,138 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider               = "prisma-client"
-  output                 = "../generated/prisma"
-  importFileExtension    = "ts"
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  importFileExtension = "ts"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id          String     @id @default(uuid()) @db.Uuid
+  clerkUserId String     @unique
+  role        UserRole   @default(USER)
+  isSuspended Boolean    @default(false)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+  areas       UserArea[]
+  reports     Report[]
+}
+
+model Area {
+  id      String     @id @default(uuid()) @db.Uuid
+  slug    String     @unique
+  name    String
+  users   UserArea[]
+  reports Report[]
+}
+
+model UserArea {
+  userId String @db.Uuid
+  areaId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
+  area   Area   @relation(fields: [areaId], references: [id])
+
+  @@id([userId, areaId])
+  @@index([areaId])
+}
+
+enum ReportType {
+  LOST
+  FOUND
+}
+
+enum ReportStatus {
+  DRAFT
+  OPEN
+  MATCHED
+  VERIFYING
+  HANDOVER
+  CLOSED
+  CANCELLED
+  EXPIRED
+}
+
+model Category {
+  id      String   @id @default(uuid()) @db.Uuid
+  slug    String   @unique
+  name    String
+  active  Boolean  @default(true)
+  reports Report[]
+}
+
+model Report {
+  // private
+  id                  String        @id @default(uuid()) @db.Uuid
+  // public
+  type                ReportType
+  // private
+  status              ReportStatus  @default(DRAFT)
+  // private
+  reporterId          String        @db.Uuid
+  // public
+  categoryId          String?       @db.Uuid
+  // public
+  areaId              String?       @db.Uuid
+  // public
+  title               String?
+  // public
+  occurredOn          DateTime?     @db.Date
+  // private; minutes after midnight
+  windowStart         Int?
+  // private; minutes after midnight
+  windowEnd           Int?
+  // public
+  locationRadiusM     Int           @default(500)
+  // private
+  specificPlace       String?
+  // private
+  brand               String?
+  // private
+  color               String?
+  // private
+  distinguishingMarks String?
+  // private
+  description         String?
+  // private
+  identifiers         String?
+  // private
+  privateNotes        String?
+  // private
+  submittedAt         DateTime?     @db.Timestamptz(3)
+  // private
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  // private
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+  // private
+  reporter            User          @relation(fields: [reporterId], references: [id])
+  // public
+  category            Category?     @relation(fields: [categoryId], references: [id])
+  // public
+  area                Area?         @relation(fields: [areaId], references: [id])
+  // private
+  photos              ReportPhoto[]
+
+  @@index([reporterId, status])
+  @@index([type, status, areaId, categoryId])
+}
+
+model ReportPhoto {
+  id          String   @id @default(uuid()) @db.Uuid
+  reportId    String   @db.Uuid
+  storageKey  String   @unique
+  contentType String
+  sizeBytes   Int
+  position    Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, position])
 }
