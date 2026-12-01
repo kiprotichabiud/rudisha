@@ -4,6 +4,7 @@ import { AppButton } from "@/components/brand/app-button";
 import { Pill } from "@/components/brand/pill";
 import { HeroBackground } from "@/components/public/landing/hero-background";
 import { MatchPhoneMock } from "@/components/public/landing/phone-mock";
+import { REPORT_FOUND_PATH, REPORT_LOST_PATH } from "@/lib/auth-routes";
 
 export function HeroSection() {
   return (
@@ -25,10 +26,10 @@ export function HeroSection() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <AppButton asChild arrow>
-              <Link href="/sign-up">I lost something</Link>
+              <Link href={REPORT_LOST_PATH}>I lost something</Link>
             </AppButton>
             <AppButton asChild variant="ghost">
-              <Link href="/sign-up">I found something</Link>
+              <Link href={REPORT_FOUND_PATH}>I found something</Link>
             </AppButton>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 font-mono text-[10px] tracking-[0.06em] text-muted-foreground uppercase">

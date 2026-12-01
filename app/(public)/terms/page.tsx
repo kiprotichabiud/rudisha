@@ -20,8 +20,7 @@ export default function TermsPage() {
         <p>
           Rudisha helps people who lost an item connect with people who found
           it. Match suggestions are not guarantees. Users arrange handovers in
-          person; Rudisha does not provide delivery, payment, rewards, or a
-          staffed help desk.
+          person; Rudisha does not provide delivery, payment, or rewards.
         </p>
         <p>
           Use the service to report and return items honestly. Keep private

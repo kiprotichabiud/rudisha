@@ -1,18 +1,22 @@
-const LABELS = ["Item", "Where & when", "Private details", "Review"];
-
 interface StepperProps {
+  type: "LOST" | "FOUND";
   currentStep: number;
 }
 
-export function Stepper({ currentStep }: StepperProps) {
+export function Stepper({ type, currentStep }: StepperProps) {
+  const labels =
+    type === "FOUND"
+      ? ["Item", "Where & when", "Private questions", "Review"]
+      : ["Item", "Where & when", "Private details", "Review"];
+
   return (
     <>
       <p className="mb-7 text-center font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase lg:hidden">
-        Step {currentStep} of 4 · {LABELS[currentStep - 1]}
+        Step {currentStep} of 4 · {labels[currentStep - 1]}
       </p>
       <nav aria-label="Report steps" className="mb-10 hidden lg:block">
         <ol className="flex items-start">
-          {LABELS.map((label, index) => {
+          {labels.map((label, index) => {
             const number = index + 1;
             const completed = number < currentStep;
             const current = number === currentStep;
@@ -34,7 +38,7 @@ export function Stepper({ currentStep }: StepperProps) {
                     {label}
                   </span>
                 </div>
-                {number < LABELS.length ? (
+                {number < labels.length ? (
                   <span
                     aria-hidden="true"
                     className={`mx-3 mt-4 h-0.5 flex-1 ${completed ? "bg-primary" : "bg-border"}`}

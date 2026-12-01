@@ -2,17 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { upload } from "@vercel/blob/client";
-import { format } from "date-fns";
+import Image from "next/image";
 
 import { AppButton } from "@/components/brand/app-button";
 import { Field } from "@/components/auth/field";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  PhotoUploader,
+  type PhotoInfo,
+} from "@/components/reports/photo-uploader";
+import {
+  minuteInput,
+  WhereWhenStep,
+} from "@/components/reports/where-when-step";
 import { WizardLayout } from "@/components/reports/wizard-layout";
 import type { AutosaveState } from "@/components/reports/wizard-top-bar";
 import {
@@ -24,16 +26,12 @@ import {
 } from "@/lib/validation/report-lost";
 import {
   saveLostDraftAction,
-  requestPhotoUploadAction,
-  confirmPhotoUploadAction,
-  removePhotoAction,
   submitLostReportAction,
 } from "@/app/(app)/reports/actions";
 
 const STEP_KEYS = ["item", "where-when", "details", "review"] as const;
 type StepKey = (typeof STEP_KEYS)[number];
 type Errors = Record<string, string>;
-const RADII = [200, 500, 1000, 2000] as const;
 
 interface LostReportWizardProps {
   categories: Array<{ id: string; name: string; slug: string }>;
@@ -44,8 +42,6 @@ interface LostReportWizardProps {
   defaultAreaId?: string | null;
   initialPhotos?: PhotoInfo[];
 }
-
-interface PhotoInfo { id: string; reportId: string; contentType: string; sizeBytes: number; position: number }
 
 function todayNairobi() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -63,21 +59,6 @@ function parseDateInput(value: string) {
   return value ? new Date(`${value}T12:00:00+03:00`) : undefined;
 }
 
-function dateInputValue(value?: Date | string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Nairobi",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const part = (type: string) =>
-    parts.find((entry) => entry.type === type)?.value;
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
 function defaultWindow() {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Nairobi",
@@ -92,17 +73,6 @@ function defaultWindow() {
   const end = hour * 60 + Math.floor(minute / 30) * 30;
   const start = Math.max(0, end - 120);
   return { windowStart: start, windowEnd: end };
-}
-
-function minuteInput(value?: number) {
-  if (value === undefined) return "";
-  return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
-}
-
-function inputMinute(value: string) {
-  if (!value) return undefined;
-  const [hour, minute] = value.split(":").map(Number);
-  return hour * 60 + minute;
 }
 
 function errorMap(
@@ -308,6 +278,7 @@ export function LostReportWizard({
   }, [saveDraft]);
   return (
     <WizardLayout
+      type="LOST"
       currentStep={stepIndex + 1}
       autosaveState={saveState}
       savedAt={savedAt}
@@ -331,6 +302,7 @@ export function LostReportWizard({
       ) : null}
       {step === "where-when" ? (
         <WhereWhenStep
+          type="LOST"
           areas={areas}
           values={values}
           errors={errors}
@@ -349,10 +321,10 @@ export function LostReportWizard({
         />
       ) : null}
       {step === "review" ? (
-          <ReviewStep
+        <ReviewStep
           values={values}
-            reportId={reportId}
-            photos={photos}
+          reportId={reportId}
+          photos={photos}
           categoryName={category?.name}
           areaName={area?.name}
           errors={errors}
@@ -558,7 +530,12 @@ function ItemStep({
         </p>
       </div>
       <div className="mt-8">
-        <PhotoUploader reportId={reportId} photos={photos} onEnsureReport={onEnsureReport} onPhotosChange={onPhotosChange} />
+        <PhotoUploader
+          reportId={reportId}
+          photos={photos}
+          onEnsureReport={onEnsureReport}
+          onPhotosChange={onPhotosChange}
+        />
       </div>
       <div className="mt-8">
         <FieldTextarea
@@ -575,299 +552,6 @@ function ItemStep({
         onBack={onBack}
         onContinue={onContinue}
         nextLabel="Continue to where & when  →"
-      />
-    </div>
-  );
-}
-
-type UploadItem = PhotoInfo & { preview: string; progress?: number; error?: string; file?: File; uploading?: boolean };
-
-async function resizeForUpload(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Could not read image");
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
-  if (!result) throw new Error("Could not read image");
-  if (result.size > 5 * 1024 * 1024) throw new Error("That file is too large");
-  return result;
-}
-
-function PhotoUploader({
-  reportId,
-  photos,
-  onEnsureReport,
-  onPhotosChange,
-}: {
-  reportId: string | null;
-  photos: PhotoInfo[];
-  onEnsureReport: () => Promise<string | null>;
-  onPhotosChange: React.Dispatch<React.SetStateAction<PhotoInfo[]>>;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [items, setItems] = useState<UploadItem[]>(() => photos.map((photo) => ({ ...photo, preview: reportId ? `/api/reports/${reportId}/photos/${photo.id}` : "" })));
-  const [message, setMessage] = useState("");
-  useEffect(() => {
-    setItems((current) => {
-      const pending = current.filter((item) => item.file);
-      const confirmed = photos.map((photo) => ({ ...photo, preview: reportId ? `/api/reports/${reportId}/photos/${photo.id}` : "" }));
-      return [...confirmed, ...pending];
-    });
-  }, [photos, reportId]);
-
-  async function send(file: File, localId: string) {
-    const patchItem = (patch: Partial<UploadItem>) => setItems((current) => current.map((item) => item.id === localId ? { ...item, ...patch } : item));
-    try {
-      const id = reportId ?? await onEnsureReport();
-      if (!id) throw new Error("Upload failed. Try again");
-      const image = await resizeForUpload(file);
-      const request = await requestPhotoUploadAction({ reportId: id, contentType: "image/jpeg", sizeBytes: image.size });
-      if (!request.ok) throw new Error(request.message.includes("5 MB") ? "That file is too large" : request.message);
-      await upload(request.key, image, {
-        access: "private",
-        handleUploadUrl: `/api/reports/${id}/photos/upload`,
-        clientPayload: JSON.stringify({ contentType: "image/jpeg", sizeBytes: image.size }),
-        onUploadProgress: ({ percentage }) => patchItem({ progress: Math.round(percentage), uploading: true }),
-      });
-      const confirmed = await confirmPhotoUploadAction({ reportId: id, key: request.key });
-      if (!confirmed.ok) throw new Error(confirmed.message || "Upload failed. Try again");
-      const photo = confirmed.photo;
-      setItems((current) => current.map((item) => {
-        if (item.id !== localId) return item;
-        URL.revokeObjectURL(item.preview);
-        return { ...photo, preview: `/api/reports/${id}/photos/${photo.id}` };
-      }));
-      onPhotosChange((current) => [...current, photo]);
-      setMessage("");
-    } catch (error) {
-      const text = error instanceof Error ? error.message : "Upload failed. Try again";
-      patchItem({ uploading: false, error: text.includes("JPEG") ? "Please use a JPEG, PNG or WebP photo" : text.includes("large") ? "That file is too large" : "Upload failed. Try again", file });
-    }
-  }
-
-  async function chooseFiles(files: FileList | null) {
-    if (!files) return;
-    setMessage("");
-    for (const [index, file] of Array.from(files).entries()) {
-      if (items.length + index >= 3) { setMessage("A report can have up to 3 photos."); break; }
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setMessage("Please use a JPEG, PNG or WebP photo"); continue; }
-      const id = crypto.randomUUID();
-      const preview = URL.createObjectURL(file);
-      setItems((current) => [...current, { id, reportId: "", contentType: file.type, sizeBytes: file.size, position: current.length, preview, file, uploading: true, progress: 0 }]);
-      await send(file, id);
-    }
-    if (inputRef.current) inputRef.current.value = "";
-  }
-
-  async function remove(item: UploadItem) {
-    if (item.file && item.error) {
-      URL.revokeObjectURL(item.preview);
-      setItems((current) => current.filter((entry) => entry.id !== item.id));
-      return;
-    }
-    if (!reportId) return;
-    const result = await removePhotoAction({ reportId, photoId: item.id });
-    if (!result.ok) { setMessage(result.message); return; }
-    setItems((current) => current.filter((entry) => entry.id !== item.id));
-    onPhotosChange((current) => current.filter((photo) => photo.id !== item.id));
-  }
-
-  return (
-    <section aria-labelledby="photos-heading">
-      <h2 id="photos-heading" className="mb-3 text-sm font-semibold">Photos (optional, up to 3)</h2>
-      <div className="flex flex-wrap gap-3">
-        {items.map((item) => (
-          <figure key={item.id} className="relative h-24 w-24 overflow-hidden rounded-xl bg-secondary">
-            {/* Owner-only thumbnail; existing images are streamed through the authenticated route. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.preview} alt="Photo preview" className="h-full w-full object-cover" />
-            {item.uploading ? <figcaption className="absolute inset-x-0 bottom-0 bg-foreground/80 px-2 py-1 text-center text-xs text-background">{item.progress ?? 0}%</figcaption> : null}
-            {item.error ? <figcaption className="absolute inset-x-0 bottom-0 bg-rose px-1 py-1 text-center text-[10px] text-destructive">{item.error}</figcaption> : null}
-            {!item.uploading && !item.error ? <button type="button" aria-label="Remove photo" onClick={() => void remove(item)} className="absolute right-1 top-1 rounded-full bg-card px-2 py-1 text-xs">×</button> : null}
-            {item.error && item.file ? <button type="button" onClick={() => void send(item.file!, item.id)} className="absolute inset-0 bg-foreground/70 text-xs font-semibold text-background">Try again</button> : null}
-          </figure>
-        ))}
-        {items.length < 3 ? (
-          <button type="button" onClick={() => inputRef.current?.click()} className="flex h-24 min-w-40 items-center justify-center rounded-xl border-2 border-dashed border-border px-5 text-sm font-semibold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">Add photos</button>
-        ) : null}
-      </div>
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(event) => void chooseFiles(event.target.files)} />
-      <p className="mt-2 text-sm text-muted-foreground">Only you can see your photos until you prove the item is yours.</p>
-      {message ? <p role="alert" className="mt-2 text-sm text-destructive">{message}</p> : null}
-    </section>
-  );
-}
-
-function WhereWhenStep({
-  areas,
-  values,
-  errors,
-  update,
-  onBack,
-  onContinue,
-}: {
-  areas: LostReportWizardProps["areas"];
-  values: LostDraftData;
-  errors: Errors;
-  update: <K extends keyof LostDraftData>(
-    key: K,
-    value: LostDraftData[K],
-  ) => void;
-  onBack: () => void;
-  onContinue: () => void;
-}) {
-  const areaName =
-    areas.find((area) => area.id === values.areaId)?.name ?? "AREA";
-  const circleSize = { 200: 90, 500: 190, 1000: 300, 2000: 420 }[
-    values.locationRadiusM ?? 500
-  ];
-  return (
-    <div>
-      {/* Layout follows the written spec; visual comparison to Figma 5:175 is pending access. */}
-      <StepHeading step={2} title="Where did you" rust="last have it?" />
-      <div className="mt-8 grid gap-5 md:grid-cols-3">
-        <div>
-          <label
-            htmlFor="lost-area"
-            className="mb-2 block text-sm font-semibold"
-          >
-            Area
-          </label>
-          <Select value={values.areaId ?? ""} onValueChange={(value) => update("areaId", value || undefined)}>
-            <SelectTrigger id="lost-area" aria-invalid={Boolean(errors.areaId)} className="h-12 w-full rounded-xl bg-white px-3">
-              <SelectValue placeholder="Choose an area" />
-            </SelectTrigger>
-            <SelectContent>
-            {areas.map((area) => (
-              <SelectItem key={area.id} value={area.id}>
-                {area.name}
-              </SelectItem>
-            ))}
-            </SelectContent>
-          </Select>
-          {errors.areaId ? (
-            <p className="mt-1 text-sm text-destructive">{errors.areaId}</p>
-          ) : null}
-        </div>
-        <div>
-          <label
-            htmlFor="lost-date"
-            className="mb-2 block text-sm font-semibold"
-          >
-            Date
-          </label>
-          <Popover>
-            <PopoverTrigger render={<Button id="lost-date" type="button" variant="outline" className="h-12 w-full justify-start rounded-xl bg-white px-3 text-left font-normal" />}>
-              {values.occurredOn ? format(parseDateInput(dateInputValue(values.occurredOn))!, "EEE dd MMM yyyy") : "Choose a date"}
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-auto p-0">
-              <Calendar mode="single" selected={values.occurredOn ? parseDateInput(dateInputValue(values.occurredOn)) : undefined} onSelect={(date) => update("occurredOn", date ? parseDateInput(format(date, "yyyy-MM-dd")) : undefined)} disabled={(date) => date > parseDateInput(todayNairobi())!} />
-            </PopoverContent>
-          </Popover>
-          {errors.occurredOn ? (
-            <p className="mt-1 text-sm text-destructive">{errors.occurredOn}</p>
-          ) : null}
-        </div>
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Time window</legend>
-          <Popover>
-            <PopoverTrigger render={<Button type="button" variant="outline" className="h-12 w-full rounded-xl bg-white px-3 font-normal" />}>
-              {minuteInput(values.windowStart) || "From"} to {minuteInput(values.windowEnd) || "To"}
-            </PopoverTrigger>
-            <PopoverContent align="start">
-          <div className="flex h-12 items-center gap-2">
-            <input
-              aria-label="From"
-              type="time"
-              value={minuteInput(values.windowStart)}
-              onChange={(event) =>
-                update("windowStart", inputMinute(event.target.value))
-              }
-              className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-white px-2 focus-visible:outline-2 focus-visible:outline-ring"
-            />
-            <span aria-hidden="true">–</span>
-            <input
-              aria-label="To"
-              type="time"
-              value={minuteInput(values.windowEnd)}
-              onChange={(event) =>
-                update("windowEnd", inputMinute(event.target.value))
-              }
-              className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-white px-2 focus-visible:outline-2 focus-visible:outline-ring"
-            />
-          </div>
-            </PopoverContent>
-          </Popover>
-          {errors.windowStart || errors.windowEnd ? (
-            <p className="mt-1 text-sm text-destructive">
-              {errors.windowEnd || errors.windowStart}
-            </p>
-          ) : null}
-        </fieldset>
-      </div>
-      <div className="mt-5">
-        <Field
-          id="specific-place"
-          label="Specific place (optional)"
-          placeholder="e.g. Sarit Centre, food court"
-          value={values.specificPlace ?? ""}
-          onChange={(event) => update("specificPlace", event.target.value)}
-          maxLength={120}
-          error={errors.specificPlace}
-        />
-      </div>
-      <div
-        aria-label={`Illustrative area radius map: ${areaName}, within ${values.locationRadiusM ?? 500} metres`}
-        className="relative mt-7 h-[250px] overflow-hidden rounded-[26px] bg-mint"
-      >
-        <div aria-hidden="true" className="absolute inset-0 opacity-80">
-          <span className="absolute left-[-5%] top-[28%] h-5 w-[110%] rotate-[-9deg] rounded-full bg-white" />
-          <span className="absolute left-[-8%] top-[67%] h-4 w-[115%] rotate-[7deg] rounded-full bg-white" />
-          <span className="absolute left-[28%] top-[-30%] h-[160%] w-5 rotate-[14deg] rounded-full bg-white" />
-          <span className="absolute left-[72%] top-[-20%] h-[145%] w-4 rotate-[-12deg] rounded-full bg-white" />
-        </div>
-        <div
-          aria-hidden="true"
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-green/70 bg-green/10"
-          style={{ width: `${circleSize}px`, height: `${circleSize}px` }}
-        />
-        <span
-          aria-hidden="true"
-          className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-3xl"
-        >
-          📍
-        </span>
-        <span className="absolute bottom-4 left-4 z-10 rounded-full bg-foreground px-4 py-2 font-mono text-[10px] tracking-[0.1em] text-background uppercase">
-          {areaName} · WITHIN {values.locationRadiusM ?? 500} M
-        </span>
-      </div>
-      <fieldset className="mt-6">
-        <legend className="mb-3 font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
-          HOW SURE ARE YOU?
-        </legend>
-        <RadioGroup value={String(values.locationRadiusM ?? 500)} onValueChange={(value) => update("locationRadiusM", Number(value))} aria-label="Search radius" className="flex flex-wrap gap-2">
-          {RADII.map((radius) => (
-            <label key={radius} className={`cursor-pointer rounded-full border px-4 py-2 text-sm ${(values.locationRadiusM ?? 500) === radius ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-secondary"}`}>
-              <RadioGroupItem value={String(radius)} className="sr-only" />
-              {radius >= 1000 ? `${radius / 1000} km` : `${radius} m`}
-            </label>
-          ))}
-        </RadioGroup>
-        {errors.locationRadiusM ? (
-          <p className="mt-1 text-sm text-destructive">
-            {errors.locationRadiusM}
-          </p>
-        ) : null}
-      </fieldset>
-      <ActionRow
-        onBack={onBack}
-        onContinue={onContinue}
-        nextLabel="Continue to private details  →"
       />
     </div>
   );
@@ -1019,7 +703,21 @@ function ReviewStep({
           {values.description ? (
             <p className="mt-2 text-muted-foreground">{values.description}</p>
           ) : null}
-          {photos.length ? <div className="mt-3 flex gap-2">{photos.map((photo) => <img key={photo.id} src={`/api/reports/${reportId}/photos/${photo.id}`} alt="Your private item photo" className="h-14 w-14 rounded-lg object-cover" />)}</div> : null}
+          {photos.length ? (
+            <div className="mt-3 flex gap-2">
+              {photos.map((photo) => (
+                <Image
+                  key={photo.id}
+                  src={`/api/reports/${reportId}/photos/${photo.id}`}
+                  alt="Your private item photo"
+                  width={56}
+                  height={56}
+                  unoptimized
+                  className="h-14 w-14 rounded-lg object-cover"
+                />
+              ))}
+            </div>
+          ) : null}
         </ReviewCard>
         <ReviewCard title="Where & when" onEdit={() => onEdit("where-when")}>
           <p>

@@ -1,24 +1,56 @@
-import { get } from "@vercel/blob";
-import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
+import { auth } from "@clerk/nextjs/server";
 
-import { authorizePhotoReadAction } from "@/app/(app)/reports/actions";
+import { getCurrentAppUser } from "@/server/services/current-user";
+import { getPhotoBytes, removePhoto } from "@/server/services/photos";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ reportId: string; photoId: string }> }) {
-  const { reportId, photoId } = await params;
-  const photo = await authorizePhotoReadAction(reportId, photoId);
-  if (!photo) return new Response("Not found", { status: 404 });
+const headers = {
+  "Cache-Control": "private, no-cache",
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "default-src 'none'; sandbox",
+};
+
+async function actor() {
+  const { userId } = await auth();
+  if (!userId) return null;
+  const user = await getCurrentAppUser();
+  return user.isSuspended ? null : user;
+}
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ photoId: string }> },
+) {
   try {
-    const blob = await get(photo.storageKey, { access: "private", token: process.env.BLOB_READ_WRITE_TOKEN });
-    if (!blob || blob.statusCode !== 200 || !blob.stream) return new Response("Not found", { status: 404 });
-    return new Response(blob.stream, {
-      headers: {
-        "Content-Type": photo.contentType,
-        "Content-Length": String(photo.sizeBytes),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
+    const user = await actor();
+    if (!user) return new Response("Not found", { status: 404 });
+    const { photoId } = await params;
+    const photo = await getPhotoBytes(user.id, photoId);
+    const etag = `"${createHash("sha256").update(photo.bytes).digest("hex")}"`;
+    if (request.headers.get("if-none-match") === etag)
+      return new Response(null, {
+        status: 304,
+        headers: { ...headers, ETag: etag },
+      });
+    return new Response(photo.bytes, {
+      headers: { ...headers, ETag: etag, "Content-Type": photo.contentType },
     });
   } catch {
-    return NextResponse.json({ error: "Photo unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
+    return new Response("Not found", { status: 404 });
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ reportId: string; photoId: string }> },
+) {
+  try {
+    const user = await actor();
+    if (!user) return new Response("Not found", { status: 404 });
+    const { reportId, photoId } = await params;
+    await removePhoto(user.id, reportId, photoId);
+    return new Response(null, { status: 204, headers });
+  } catch {
+    return new Response("Not found", { status: 404 });
   }
 }

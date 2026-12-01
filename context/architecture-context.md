@@ -68,8 +68,8 @@ Full schema is written later (spec "Prisma schema"). Archived drafts are in `_ar
 An hourly job compares open LOST and FOUND reports (same category, nearby areas, overlapping time) and scores them: Location (30) + Text similarity (40) + Attributes (30). It creates a `Match` above a threshold (undecided) and stores `algoVersion`. The job is idempotent: running twice creates no duplicates. How time is scored inside the three parts is an open question.
 
 ## Storage
-- PostgreSQL: all state, plus encrypted answers and hashed codes.
-- Object storage: photos only; the database keeps `storageKey`. Access is by short-lived signed URL, only for the report owner or a verified match party.
+- PostgreSQL: all state, encrypted answers, hashed codes, and private report photo bytes in `ReportPhotoData`. Photo metadata is stored separately in `ReportPhoto`; ordinary report and photo-list queries never select the byte column.
+- Photo bytes are returned only by the authenticated photo route after checking the report owner. Photos are limited to three per draft and 1,500,000 bytes each; type is determined from the JPEG, PNG or WebP signature.
 
 ## Security
 - **Private fields** (description, brand, colour, marks, exact place, coordinates, photos) go only to the report owner, or to a party of a match that is `VERIFIED` or later.

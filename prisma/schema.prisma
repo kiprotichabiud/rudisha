@@ -63,6 +63,11 @@ enum ReportStatus {
   EXPIRED
 }
 
+enum ItemLocation {
+  WITH_FINDER
+  LEFT_AT_PLACE
+}
+
 model Category {
   id      String   @id @default(uuid()) @db.Uuid
   slug    String   @unique
@@ -109,6 +114,10 @@ model Report {
   // private
   privateNotes        String?
   // private
+  itemLocation        ItemLocation?
+  // private
+  itemLocationNote    String?
+  // private
   submittedAt         DateTime?     @db.Timestamptz(3)
   // private
   createdAt           DateTime      @default(now()) @db.Timestamptz(3)
@@ -122,20 +131,40 @@ model Report {
   area                Area?         @relation(fields: [areaId], references: [id])
   // private
   photos              ReportPhoto[]
+  // private
+  verificationQuestions VerificationQuestion[]
 
   @@index([reporterId, status])
   @@index([type, status, areaId, categoryId])
 }
 
+model VerificationQuestion {
+  id                String   @id @default(uuid()) @db.Uuid
+  reportId          String   @db.Uuid
+  position          Int
+  prompt            String   @db.Text
+  expectedAnswerEnc String   @db.Text
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  report            Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, position])
+}
+
 model ReportPhoto {
   id          String   @id @default(uuid()) @db.Uuid
   reportId    String   @db.Uuid
-  storageKey  String   @unique
   contentType String
   sizeBytes   Int
   position    Int
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  data        ReportPhotoData?
 
   @@unique([reportId, position])
+}
+
+model ReportPhotoData {
+  photoId String     @id @db.Uuid
+  bytes   Bytes
+  photo   ReportPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
 }

@@ -2,7 +2,11 @@
 
 import { clerkClient } from "@clerk/nextjs/server";
 
-import { AFTER_ONBOARDING_PATH, REPORT_LOST_PATH } from "@/lib/auth-routes";
+import {
+  AFTER_ONBOARDING_PATH,
+  REPORT_FOUND_PATH,
+  REPORT_LOST_PATH,
+} from "@/lib/auth-routes";
 import { getValidAreaIds } from "@/lib/areas";
 import { prisma } from "@/server/db/client";
 import { getCurrentAppUser } from "@/server/services/current-user";
@@ -16,7 +20,7 @@ interface OnboardingChoices {
 
 function getNextPath(intent: OnboardingIntent): string {
   if (intent === "lost") return REPORT_LOST_PATH;
-  if (intent === "found") return AFTER_ONBOARDING_PATH;
+  if (intent === "found") return REPORT_FOUND_PATH;
   return AFTER_ONBOARDING_PATH;
 }
 

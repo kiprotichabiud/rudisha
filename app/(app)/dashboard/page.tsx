@@ -3,6 +3,7 @@ import { UserButton } from "@clerk/nextjs";
 import { auth, currentUser } from "@clerk/nextjs/server";
 
 import { LostReportFiledToast } from "@/components/reports/lost-report-filed-toast";
+import { FoundReportFiledToast } from "@/components/reports/found-report-filed-toast";
 
 export default function DashboardPage({
   searchParams,
@@ -46,6 +47,7 @@ async function DashboardContent({
       </div>
       <UserButton />
       <LostReportFiledToast show={query.filed === "lost"} />
+      <FoundReportFiledToast show={query.filed === "found"} />
       {/* Placeholder until the dashboard feature is built. */}
     </main>
   );

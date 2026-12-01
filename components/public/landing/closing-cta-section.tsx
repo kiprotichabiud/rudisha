@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AppButton } from "@/components/brand/app-button";
 import { Pill } from "@/components/brand/pill";
+import { REPORT_FOUND_PATH, REPORT_LOST_PATH } from "@/lib/auth-routes";
 
 export function ClosingCtaSection() {
   return (
@@ -15,10 +16,10 @@ export function ClosingCtaSection() {
         </h2>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <AppButton asChild arrow>
-            <Link href="/sign-up">I lost something</Link>
+            <Link href={REPORT_LOST_PATH}>I lost something</Link>
           </AppButton>
           <AppButton asChild variant="ghost">
-            <Link href="/sign-up">I found something</Link>
+            <Link href={REPORT_FOUND_PATH}>I found something</Link>
           </AppButton>
         </div>
       </div>

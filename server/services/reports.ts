@@ -9,6 +9,12 @@ import {
   readyLostReportSchema,
   type LostDraftData,
 } from "@/lib/validation/report-lost";
+import {
+  foundDraftSchema,
+  readyFoundReportSchema,
+  type FoundDraftData,
+} from "@/lib/validation/report-found";
+import { decryptAnswer, encryptAnswer } from "@/lib/crypto/answers";
 
 export class NotFound extends Error {
   constructor() {
@@ -78,6 +84,8 @@ const reportSelect = {
   submittedAt: true,
   createdAt: true,
   updatedAt: true,
+  itemLocation: true,
+  itemLocationNote: true,
 } satisfies Prisma.ReportSelect;
 
 function parseDraft(value: unknown): LostDraftData {
@@ -231,4 +239,173 @@ export async function submitLostReport(userId: string, reportId: string) {
       select: reportSelect,
     });
   });
+}
+
+function parseFoundDraft(value: unknown): FoundDraftData {
+  const parsed = foundDraftSchema.safeParse(value);
+  if (!parsed.success) throw new ValidationFailed(parsed.error.issues);
+  return parsed.data;
+}
+
+function foundPrismaData(data: FoundDraftData) {
+  return {
+    type: "FOUND" as const,
+    ...(data.categoryId !== undefined && { categoryId: data.categoryId }),
+    ...(data.title !== undefined && { title: data.title }),
+    ...(data.description !== undefined && { description: data.description }),
+    ...(data.areaId !== undefined && { areaId: data.areaId }),
+    ...(data.occurredOn !== undefined && { occurredOn: data.occurredOn }),
+    ...(data.windowStart !== undefined && { windowStart: data.windowStart }),
+    ...(data.windowEnd !== undefined && { windowEnd: data.windowEnd }),
+    ...(data.locationRadiusM !== undefined && {
+      locationRadiusM: data.locationRadiusM,
+    }),
+    ...(data.specificPlace !== undefined && {
+      specificPlace: data.specificPlace,
+    }),
+    ...(data.brand !== undefined && { brand: data.brand }),
+    ...(data.color !== undefined && { color: data.color }),
+    ...(data.distinguishingMarks !== undefined && {
+      distinguishingMarks: data.distinguishingMarks,
+    }),
+    ...(data.identifiers !== undefined && { identifiers: data.identifiers }),
+    ...(data.itemLocation !== undefined && { itemLocation: data.itemLocation }),
+    ...(data.itemLocationNote !== undefined && {
+      itemLocationNote: data.itemLocationNote,
+    }),
+    ...(data.locationRadiusM === undefined && { locationRadiusM: 200 }),
+  };
+}
+
+async function replaceQuestions(
+  tx: Prisma.TransactionClient,
+  reportId: string,
+  questions: NonNullable<FoundDraftData["questions"]>,
+) {
+  await tx.verificationQuestion.deleteMany({ where: { reportId } });
+  await tx.verificationQuestion.createMany({
+    data: questions.map(({ position, prompt, answer }) => ({
+      reportId,
+      position,
+      prompt,
+      expectedAnswerEnc: encryptAnswer(answer),
+    })),
+  });
+}
+
+export async function saveFoundDraft(
+  userId: string,
+  reportId: string | null,
+  partialData: unknown,
+) {
+  const data = parseFoundDraft(partialData);
+  return prisma.$transaction(async (tx) => {
+    if (data.categoryId) await validateReferences(tx, data);
+    if (reportId === null) {
+      const report = await tx.report.create({
+        data: { ...foundPrismaData(data), reporterId: userId },
+        select: reportSelect,
+      });
+      if (data.questions) await replaceQuestions(tx, report.id, data.questions);
+      return report;
+    }
+    const report = await tx.report.findUnique({
+      where: { id: reportId },
+      select: { id: true, reporterId: true, type: true, status: true },
+    });
+    if (!report) throw new NotFound();
+    if (report.reporterId !== userId) throw new Forbidden();
+    if (report.type !== "FOUND" || report.status !== ReportStatus.DRAFT)
+      throw new InvalidState();
+    await validateReferences(tx, data);
+    const updated = await tx.report.updateMany({
+      where: {
+        id: reportId,
+        reporterId: userId,
+        type: "FOUND",
+        status: ReportStatus.DRAFT,
+      },
+      data: foundPrismaData(data) as Prisma.ReportUncheckedUpdateInput,
+    });
+    if (updated.count !== 1) throw new InvalidState();
+    if (data.questions) await replaceQuestions(tx, reportId, data.questions);
+    return tx.report.findUniqueOrThrow({
+      where: { id: reportId },
+      select: reportSelect,
+    });
+  });
+}
+
+export async function getOwnFoundDraft(userId: string, reportId: string) {
+  const report = await prisma.report.findUnique({
+    where: { id: reportId },
+    select: {
+      ...reportSelect,
+      verificationQuestions: {
+        orderBy: { position: "asc" },
+        select: { position: true, prompt: true, expectedAnswerEnc: true },
+      },
+    },
+  });
+  if (!report || report.type !== "FOUND") throw new NotFound();
+  if (report.reporterId !== userId) throw new Forbidden();
+  if (report.status !== ReportStatus.DRAFT) throw new InvalidState();
+  return {
+    ...report,
+    questions: report.verificationQuestions.map((question) => ({
+      position: question.position,
+      prompt: question.prompt,
+      answer: decryptAnswer(question.expectedAnswerEnc),
+    })),
+  };
+}
+
+export async function submitFoundReport(userId: string, reportId: string) {
+  return prisma.$transaction(async (tx) => {
+    const report = await tx.report.findUnique({
+      where: { id: reportId },
+      select: {
+        ...reportSelect,
+        verificationQuestions: {
+          orderBy: { position: "asc" },
+          select: { position: true, prompt: true, expectedAnswerEnc: true },
+        },
+      },
+    });
+    if (!report || report.type !== "FOUND") throw new NotFound();
+    if (report.reporterId !== userId) throw new Forbidden();
+    if (report.status !== ReportStatus.DRAFT) throw new InvalidState();
+    const questions = report.verificationQuestions.map((question) => ({
+      ...question,
+      answer: decryptAnswer(question.expectedAnswerEnc),
+    }));
+    const parsed = readyFoundReportSchema.safeParse({ ...report, questions });
+    if (!parsed.success) throw new ValidationFailed(parsed.error.issues);
+    await validateReferences(tx, parsed.data);
+    const updated = await tx.report.updateMany({
+      where: {
+        id: reportId,
+        reporterId: userId,
+        type: "FOUND",
+        status: "DRAFT",
+      },
+      data: { status: "OPEN", submittedAt: new Date() },
+    });
+    if (updated.count !== 1) throw new InvalidState();
+    return tx.report.findUniqueOrThrow({
+      where: { id: reportId },
+      select: reportSelect,
+    });
+  });
+}
+
+export async function saveDraft(
+  type: "LOST" | "FOUND",
+  userId: string,
+  reportId: string | null,
+  data: unknown,
+) {
+  return type === "LOST"
+    ? saveLostDraft(userId, reportId, data)
+    : saveFoundDraft(userId, reportId, data);
 }

@@ -1,3 +1,4 @@
 # Keep project guidance and feature specs in their current editorial format.
 *.md
+.env*
 components/ui/**

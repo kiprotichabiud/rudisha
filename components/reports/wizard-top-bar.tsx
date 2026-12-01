@@ -2,10 +2,12 @@
 
 import { Logo } from "@/components/brand/logo";
 import { AppButton } from "@/components/brand/app-button";
+import { Pill } from "@/components/brand/pill";
 
 export type AutosaveState = "idle" | "saving" | "saved" | "error";
 
 interface WizardTopBarProps {
+  type: "LOST" | "FOUND";
   state: AutosaveState;
   savedAt: Date | null;
   onSaveAndExit: () => void;
@@ -13,6 +15,7 @@ interface WizardTopBarProps {
 }
 
 export function WizardTopBar({
+  type,
   state,
   savedAt,
   onSaveAndExit,
@@ -29,7 +32,13 @@ export function WizardTopBar({
   return (
     <header className="mx-auto flex min-h-[96px] w-full max-w-[1440px] items-center justify-between gap-4">
       <Logo />
-      <div className="flex items-center gap-3 sm:gap-6">
+      <div
+        className={
+          type === "FOUND"
+            ? "flex flex-wrap items-center justify-end gap-3 sm:gap-6"
+            : "flex items-center gap-3 sm:gap-6"
+        }
+      >
         <div className="min-w-[115px] text-right font-mono text-[10px] tracking-[0.1em] text-muted-foreground uppercase sm:text-xs">
           {state === "saving" ? (
             <span role="status" aria-live="polite">
@@ -49,6 +58,11 @@ export function WizardTopBar({
             </button>
           ) : null}
         </div>
+        {type === "FOUND" ? (
+          <Pill className="font-mono text-[8px] sm:text-[10px]">
+            REPORTING A FOUND ITEM
+          </Pill>
+        ) : null}
         <AppButton
           type="button"
           variant="ghost"
