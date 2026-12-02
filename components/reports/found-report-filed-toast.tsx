@@ -21,7 +21,7 @@ export function FoundReportFiledToast({ show }: { show: boolean }) {
     <p
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 max-w-sm rounded-card bg-green px-5 py-4 text-sm text-white shadow-lg"
+      className="fixed bottom-5 right-5 z-50 max-w-sm rounded-card bg-green px-5 py-4 text-sm text-background shadow-lg"
     >
       Found report published. Thank you. We will tell you when an owner shows
       up.

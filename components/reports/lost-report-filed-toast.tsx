@@ -21,7 +21,7 @@ export function LostReportFiledToast({ show }: { show: boolean }) {
     <p
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 max-w-sm rounded-card bg-green px-5 py-4 text-sm text-white shadow-lg"
+      className="fixed bottom-5 right-5 z-50 max-w-sm rounded-card bg-green px-5 py-4 text-sm text-background shadow-lg"
     >
       Lost report filed. We will watch for matches every hour.
     </p>
