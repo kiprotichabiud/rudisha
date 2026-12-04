@@ -23,6 +23,10 @@ const isPublicRoute = createRouteMatcher([
 const isAuthRoute = createRouteMatcher([SIGN_IN_PATH, SIGN_UP_PATH]);
 
 export default clerkMiddleware(async (auth, request) => {
+  if (request.nextUrl.pathname === "/api/jobs/matching") {
+    return NextResponse.next();
+  }
+
   const { userId } = await auth();
 
   if (userId && isAuthRoute(request)) {

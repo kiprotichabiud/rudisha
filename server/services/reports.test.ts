@@ -24,6 +24,7 @@ vi.mock("@/server/db/client", () => ({ prisma: db }));
 import {
   Forbidden,
   InvalidState,
+  ReportSubmissionLimitReached,
   getOwnDraft,
   saveLostDraft,
   submitLostReport,
@@ -38,9 +39,11 @@ const ids = {
 };
 
 const tx = {
+  $queryRaw: vi.fn(),
   category: { findUnique: vi.fn() },
   area: { findUnique: vi.fn() },
   report: {
+    count: vi.fn(),
     create: vi.fn(),
     findUnique: vi.fn(),
     findUniqueOrThrow: vi.fn(),
@@ -80,6 +83,8 @@ beforeEach(() => {
   tx.category.findUnique.mockResolvedValue({ active: true });
   tx.area.findUnique.mockResolvedValue({ id: ids.areaId });
   tx.report.findUnique.mockResolvedValue(draft());
+  tx.report.count.mockResolvedValue(0);
+  tx.$queryRaw.mockResolvedValue([]);
   db.report.findUnique.mockResolvedValue(draft());
   tx.report.updateMany.mockResolvedValue({ count: 1 });
   tx.report.findUniqueOrThrow.mockResolvedValue(
@@ -120,5 +125,48 @@ describe("lost report service authorization and state", () => {
       }),
     );
     expect(submitted.status).toBe("OPEN");
+  });
+
+  it("rejects the sixth lost report without changing its draft", async () => {
+    tx.report.count.mockResolvedValue(5);
+
+    await expect(
+      submitLostReport(ids.ownerId, ids.reportId),
+    ).rejects.toBeInstanceOf(ReportSubmissionLimitReached);
+
+    expect(tx.report.updateMany).not.toHaveBeenCalled();
+    expect(tx.report.count).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        reporterId: ids.ownerId,
+        type: "LOST",
+        status: { not: "DRAFT" },
+      }),
+    });
+    expect(tx.$queryRaw).toHaveBeenCalledOnce();
+  });
+
+  it("uses the rolling 24-hour submission window", async () => {
+    const now = new Date("2026-12-04T10:00:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    tx.report.count.mockResolvedValue(4);
+
+    try {
+      await submitLostReport(ids.ownerId, ids.reportId);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(tx.report.count).toHaveBeenCalledWith({
+      where: {
+        reporterId: ids.ownerId,
+        type: "LOST",
+        status: { not: "DRAFT" },
+        submittedAt: {
+          gte: new Date("2026-12-03T10:00:00.000Z"),
+          lte: now,
+        },
+      },
+    });
   });
 });

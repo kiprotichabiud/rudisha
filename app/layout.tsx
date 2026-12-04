@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
+import { Toaster } from "@/components/ui/sonner";
 import "@fontsource/braah-one/latin-400.css";
 import { DM_Mono, DM_Sans, Tourney } from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
@@ -43,7 +44,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       style={fontVariables}
     >
       <body className="flex min-h-full flex-col font-sans antialiased">
-        <ClerkProvider>{children}</ClerkProvider>
+        <ClerkProvider>
+          {children}
+          <Toaster />
+        </ClerkProvider>
       </body>
     </html>
   );

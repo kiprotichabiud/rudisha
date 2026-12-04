@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { connection } from "next/server";
 
 import { ActivityCard } from "@/components/dashboard/activity-card";
+import { DismissedMatchToast } from "@/components/dashboard/dismissed-match-toast";
 import { DashboardCases } from "@/components/dashboard/dashboard-cases";
 import { DashboardGreetingRow } from "@/components/dashboard/dashboard-greeting-row";
 import { MatchAlert } from "@/components/dashboard/match-alert";
@@ -14,7 +16,7 @@ import { getDashboardData } from "@/server/services/dashboard";
 export default function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filed?: string; tab?: string }>;
+  searchParams: Promise<{ filed?: string; tab?: string; dismissed?: string }>;
 }) {
   return (
     <Suspense
@@ -32,8 +34,9 @@ export default function DashboardPage({
 async function DashboardContent({
   searchParams,
 }: {
-  searchParams: Promise<{ filed?: string; tab?: string }>;
+  searchParams: Promise<{ filed?: string; tab?: string; dismissed?: string }>;
 }) {
+  await connection();
   await auth.protect();
   const [user, query, appUser] = await Promise.all([
     currentUser(),
@@ -53,6 +56,7 @@ async function DashboardContent({
       />
       <LostReportFiledToast show={query.filed === "lost"} />
       <FoundReportFiledToast show={query.filed === "found"} />
+      <DismissedMatchToast show={query.dismissed === "1"} />
       <MatchAlert alert={dashboard.alert} now={new Date(initialNow)} />
       <div
         className={`grid grid-cols-1 gap-6 ${dashboard.alert ? "mt-8" : "mt-10"} min-[1024px]:grid-cols-[minmax(0,1fr)_380px]`}

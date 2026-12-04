@@ -47,6 +47,44 @@ export class ValidationFailed extends Error {
   }
 }
 
+export const REPORT_SUBMISSION_LIMIT_MESSAGE =
+  "You've filed a lot of reports today. Try again tomorrow.";
+
+export class ReportSubmissionLimitReached extends Error {
+  constructor() {
+    super(REPORT_SUBMISSION_LIMIT_MESSAGE);
+    this.name = "ReportSubmissionLimitReached";
+  }
+}
+
+const REPORT_SUBMISSION_LIMIT = 5;
+const REPORT_SUBMISSION_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+async function enforceSubmissionLimit(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  type: "LOST" | "FOUND",
+  now: Date,
+) {
+  await tx.$queryRaw`
+    SELECT pg_advisory_xact_lock(hashtext(${userId}), hashtext(${type}))
+  `;
+
+  const submittedSince = new Date(now.getTime() - REPORT_SUBMISSION_WINDOW_MS);
+  const submittedCount = await tx.report.count({
+    where: {
+      reporterId: userId,
+      type,
+      status: { not: ReportStatus.DRAFT },
+      submittedAt: { gte: submittedSince, lte: now },
+    },
+  });
+
+  if (submittedCount >= REPORT_SUBMISSION_LIMIT) {
+    throw new ReportSubmissionLimitReached();
+  }
+}
+
 export async function listActiveLostCategories() {
   return prisma.category.findMany({
     where: { active: true },
@@ -222,6 +260,8 @@ export async function submitLostReport(userId: string, reportId: string) {
     const parsed = readyLostReportSchema.safeParse(report);
     if (!parsed.success) throw new ValidationFailed(parsed.error.issues);
     await validateReferences(tx, parsed.data);
+    const submittedAt = new Date();
+    await enforceSubmissionLimit(tx, userId, "LOST", submittedAt);
 
     const updated = await tx.report.updateMany({
       where: {
@@ -230,7 +270,7 @@ export async function submitLostReport(userId: string, reportId: string) {
         type: "LOST",
         status: "DRAFT",
       },
-      data: { status: "OPEN", submittedAt: new Date() },
+      data: { status: "OPEN", submittedAt },
     });
     if (updated.count !== 1) throw new InvalidState();
 
@@ -382,6 +422,8 @@ export async function submitFoundReport(userId: string, reportId: string) {
     const parsed = readyFoundReportSchema.safeParse({ ...report, questions });
     if (!parsed.success) throw new ValidationFailed(parsed.error.issues);
     await validateReferences(tx, parsed.data);
+    const submittedAt = new Date();
+    await enforceSubmissionLimit(tx, userId, "FOUND", submittedAt);
     const updated = await tx.report.updateMany({
       where: {
         id: reportId,
@@ -389,7 +431,7 @@ export async function submitFoundReport(userId: string, reportId: string) {
         type: "FOUND",
         status: "DRAFT",
       },
-      data: { status: "OPEN", submittedAt: new Date() },
+      data: { status: "OPEN", submittedAt },
     });
     if (updated.count !== 1) throw new InvalidState();
     return tx.report.findUniqueOrThrow({

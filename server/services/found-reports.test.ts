@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { db, tx } = vi.hoisted(() => {
   const tx = {
+    $queryRaw: vi.fn(),
     category: { findUnique: vi.fn() },
     area: { findUnique: vi.fn() },
     report: {
+      count: vi.fn(),
       create: vi.fn(),
       findUnique: vi.fn(),
       findUniqueOrThrow: vi.fn(),
@@ -81,6 +83,8 @@ beforeEach(() => {
   db.$transaction.mockImplementation((callback) => callback(tx));
   tx.category.findUnique.mockResolvedValue({ active: true });
   tx.area.findUnique.mockResolvedValue({ id: areaId });
+  tx.report.count.mockResolvedValue(0);
+  tx.$queryRaw.mockResolvedValue([]);
   tx.report.create.mockResolvedValue(report());
   tx.report.findUnique.mockResolvedValue(report());
   tx.report.findUniqueOrThrow.mockResolvedValue(report());
@@ -137,6 +141,27 @@ describe("found report services", () => {
           status: "OPEN",
           submittedAt: expect.any(Date),
         }),
+      }),
+    );
+  });
+
+  it("counts only found submissions so the lost-report limit is unaffected", async () => {
+    tx.report.count.mockResolvedValue(4);
+
+    await submitFoundReport(owner, reportId);
+
+    expect(tx.report.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          reporterId: owner,
+          type: "FOUND",
+          status: { not: "DRAFT" },
+        }),
+      }),
+    );
+    expect(tx.report.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "OPEN" }),
       }),
     );
   });

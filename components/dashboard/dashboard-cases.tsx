@@ -80,7 +80,11 @@ export function DashboardCases({
       ) : (
         <div className="flex flex-col gap-3">
           {filteredCases.map((item) => (
-            <CaseCard key={item.id} item={item} />
+            <CaseCard
+              key={item.id}
+              item={item}
+              match={item.match ?? undefined}
+            />
           ))}
         </div>
       )}

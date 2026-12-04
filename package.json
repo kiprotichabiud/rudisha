@@ -10,6 +10,12 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e:matching": "playwright test tests/e2e/matching-screen.spec.ts",
+    "match:explain": "tsx scripts/match-explain.ts",
+    "match:run": "node --conditions=react-server --import tsx scripts/match-run.ts",
+    "match:reset": "node --conditions=react-server --import tsx scripts/match-reset.ts",
+    "seed:demo": "node --conditions=react-server --import tsx scripts/seed-demo.ts",
+    "seed:demo:clean": "node --conditions=react-server --import tsx scripts/seed-demo.ts clean",
     "db:check": "tsx scripts/db-check.ts",
     "db:seed": "tsx scripts/seed.ts"
   },
@@ -39,6 +45,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",

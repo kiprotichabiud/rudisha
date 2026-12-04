@@ -4,8 +4,10 @@ export interface AppNavItem {
   enabled: boolean;
 }
 
+export const VERIFY_ENABLED = false;
+
 export const appNavItems: AppNavItem[] = [
   { label: "Dashboard", href: "/dashboard", enabled: true },
   { label: "My reports", href: "/reports", enabled: false },
-  { label: "Matches", href: "/matches", enabled: false },
+  { label: "Matches", href: "/matches", enabled: true },
 ];

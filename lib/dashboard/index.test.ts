@@ -333,6 +333,68 @@ describe("activityFromReports", () => {
       ),
     ).toEqual([]);
   });
+
+  it("adds match activity with new state tied to whether the owner has opened it", () => {
+    const activity = activityFromReports([], now, [
+      {
+        id: "match-new",
+        score: 71,
+        itemTitle: "phone",
+        suggestedAt: nairobiTime("2026-11-15", "11:45"),
+        ownerSeenAt: null,
+      },
+      {
+        id: "match-seen",
+        score: 83,
+        itemTitle: "bag",
+        suggestedAt: nairobiTime("2026-11-15", "11:30"),
+        ownerSeenAt: nairobiTime("2026-11-15", "11:35"),
+      },
+    ]);
+
+    expect(activity).toEqual([
+      {
+        id: "match:match-new",
+        occurredAt: nairobiTime("2026-11-15", "11:45"),
+        timeLabel: "11:45",
+        text: "71% match for your phone. Review it now.",
+        isNew: true,
+      },
+      {
+        id: "match:match-seen",
+        occurredAt: nairobiTime("2026-11-15", "11:30"),
+        timeLabel: "11:30",
+        text: "83% match for your bag. Review it now.",
+        isNew: false,
+      },
+    ]);
+  });
+
+  it("adds finder activity for a verification request using the found title", () => {
+    const activity = activityFromReports(
+      [],
+      now,
+      [],
+      [
+        {
+          id: "notification-1",
+          foundTitle: "Black phone",
+          createdAt: nairobiTime("2026-11-15", "11:50"),
+          readAt: null,
+        },
+      ],
+    );
+
+    expect(activity).toEqual([
+      {
+        id: "claim:notification-1",
+        occurredAt: nairobiTime("2026-11-15", "11:50"),
+        timeLabel: "11:50",
+        text: "An owner has claimed Black phone.",
+        isNew: true,
+      },
+    ]);
+  });
 });
 
 describe("sortCases", () => {

@@ -10,6 +10,7 @@ import { Logo } from "@/components/brand/logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -39,21 +40,27 @@ export function AppNav({ firstName, email, unreadMatches = 0 }: AppNavProps) {
   const initial = firstName?.trim().charAt(0).toUpperCase() || "A";
 
   function renderNavItem(item: (typeof appNavItems)[number], mobile = false) {
-    const active = pathname === item.href;
+    const active =
+      pathname === item.href ||
+      (item.href === "/matches" && pathname.startsWith("/matches/"));
     const className = cn(
       "inline-flex h-9 items-center rounded-full px-4 text-xs transition-colors",
       mobile && "h-12 w-full justify-start rounded-input px-4 text-base",
       active && "bg-secondary text-foreground",
       !active && item.enabled && "text-foreground hover:bg-secondary/70",
-      !item.enabled && "cursor-not-allowed text-muted-foreground/70",
+      !item.enabled &&
+        (active
+          ? "text-foreground"
+          : "cursor-not-allowed text-muted-foreground/70"),
     );
 
     if (!item.enabled) {
       return (
         <span
           key={item.href}
-          title="Coming soon"
+          title={active ? undefined : "Coming soon"}
           aria-disabled="true"
+          aria-current={active ? "page" : undefined}
           className={className}
         >
           {item.label}
@@ -87,13 +94,17 @@ export function AppNav({ firstName, email, unreadMatches = 0 }: AppNavProps) {
 
       <div className="ml-auto flex items-center gap-3 min-[1024px]:ml-0">
         {unreadMatches > 0 && (
-          <span className="hidden h-8 items-center gap-2 rounded-full bg-accent px-3 font-mono text-[10px] tracking-[0.08em] text-rust uppercase min-[1024px]:inline-flex">
+          <Link
+            href="/matches"
+            aria-label={`${unreadMatches} new matches. View matches`}
+            className="hidden h-8 items-center gap-2 rounded-full bg-accent px-3 font-mono text-[10px] tracking-[0.08em] text-rust uppercase transition-colors hover:bg-accent/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring min-[1024px]:inline-flex"
+          >
             <span
               aria-hidden="true"
               className="h-1.5 w-1.5 rounded-full bg-primary"
             />
             {unreadMatches} new matches
-          </span>
+          </Link>
         )}
 
         <DropdownMenu>
@@ -109,13 +120,15 @@ export function AppNav({ firstName, email, unreadMatches = 0 }: AppNavProps) {
             {initial}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel className="max-w-full truncate font-normal">
-              {email || "Signed in"}
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => void signOut()}>
-              Sign out
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="max-w-full truncate font-normal">
+                {email || "Signed in"}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => void signOut()}>
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
 

@@ -13,12 +13,12 @@ export function HeroSection() {
       <div className="mx-auto grid max-w-[1280px] items-center gap-16 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="relative z-10">
           <Pill>NEW · MATCHING RUNS EVERY HOUR</Pill>
-          <h1 className="mt-7 max-w-[660px]  text-[clamp(3rem,8vw,6.75rem)] leading-[0.94] tracking-[-0.055em] font-tourney">
+          <h1 className="mt-7 max-w-[660px]  text-[clamp(3rem,8vw,6.75rem)] leading-[0.94] tracking-[-0.055em] font-display">
             Lost it.
             <br />
             Found it.
             <br />
-            <span className="font-tourney text-rust">Handed back.</span>
+            <span className="font-display text-rust">Handed back.</span>
           </h1>
           <p className="mt-6 max-w-[520px] text-lg leading-8 text-muted-foreground">
             Rudisha helps Nairobi reconnect lost items with the people who found

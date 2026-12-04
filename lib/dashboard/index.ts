@@ -207,6 +207,21 @@ export interface DashboardActivity {
   isNew: boolean;
 }
 
+export interface DashboardMatchActivity {
+  id: string;
+  score: number;
+  itemTitle: string;
+  suggestedAt: Date;
+  ownerSeenAt: Date | null;
+}
+
+export interface DashboardClaimActivity {
+  id: string;
+  foundTitle: string;
+  createdAt: Date;
+  readAt: Date | null;
+}
+
 function sameNairobiDay(first: Date, second: Date): boolean {
   return (
     dateParts(first, { year: "numeric", month: "2-digit", day: "2-digit" }) ===
@@ -242,30 +257,52 @@ export function activityFromReports(
     "id" | "type" | "title" | "submittedAt"
   >[],
   now: Date,
+  matches: readonly DashboardMatchActivity[] = [],
+  claims: readonly DashboardClaimActivity[] = [],
 ): DashboardActivity[] {
   const recentBoundary = now.getTime() - 24 * 60 * 60 * 1000;
 
-  return reports
-    .flatMap((report) => {
-      if (!report.submittedAt || !report.title?.trim()) return [];
-      const text =
-        report.type === "LOST"
-          ? `You filed a lost report: ${report.title.trim()}.`
-          : `You posted a found item: ${report.title.trim()}.`;
-      const occurredAt = report.submittedAt;
+  const reportActivities = reports.flatMap((report) => {
+    if (!report.submittedAt || !report.title?.trim()) return [];
+    const text =
+      report.type === "LOST"
+        ? `You filed a lost report: ${report.title.trim()}.`
+        : `You posted a found item: ${report.title.trim()}.`;
+    const occurredAt = report.submittedAt;
 
-      return [
-        {
-          id: report.id,
-          occurredAt,
-          timeLabel: activityTimeLabel(occurredAt, now),
-          text,
-          isNew:
-            occurredAt.getTime() >= recentBoundary &&
-            occurredAt.getTime() <= now.getTime(),
-        },
-      ];
-    })
+    return [
+      {
+        id: report.id,
+        occurredAt,
+        timeLabel: activityTimeLabel(occurredAt, now),
+        text,
+        isNew:
+          occurredAt.getTime() >= recentBoundary &&
+          occurredAt.getTime() <= now.getTime(),
+      },
+    ];
+  });
+  const matchActivities = matches
+    .filter((match) => match.itemTitle.trim())
+    .map((match) => ({
+      id: `match:${match.id}`,
+      occurredAt: match.suggestedAt,
+      timeLabel: activityTimeLabel(match.suggestedAt, now),
+      text: `${match.score}% match for your ${match.itemTitle.trim()}. Review it now.`,
+      isNew: match.ownerSeenAt === null,
+    }));
+
+  const claimActivities = claims
+    .filter((claim) => claim.foundTitle.trim())
+    .map((claim) => ({
+      id: `claim:${claim.id}`,
+      occurredAt: claim.createdAt,
+      timeLabel: activityTimeLabel(claim.createdAt, now),
+      text: `An owner has claimed ${claim.foundTitle.trim()}.`,
+      isNew: claim.readAt === null,
+    }));
+
+  return [...reportActivities, ...matchActivities, ...claimActivities]
     .sort(
       (first, second) =>
         second.occurredAt.getTime() - first.occurredAt.getTime(),

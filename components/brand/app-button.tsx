@@ -65,6 +65,7 @@ export function AppButton({
     <Button
       {...props}
       render={renderChild}
+      nativeButton={!renderChild}
       className={cn(
         "rounded-full font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         sizeClass,

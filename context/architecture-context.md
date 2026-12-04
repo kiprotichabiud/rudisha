@@ -18,7 +18,7 @@
 ## Folder structure (repo root, no `src/`)
 ```
 AGENTS.md
-context/                 project knowledge (the 7 core files + feature-specs)
+context/                 project knowledge (the 7 core files + feature-spec)
 app/                     pages, layouts, route handlers (UI only in pages)
 app/api/                 request handlers
 components/ui/           shadcn foundation (protected, CLI-managed)
@@ -65,7 +65,11 @@ Full schema is written later (spec "Prisma schema"). Archived drafts are in `_ar
 - Handover: PENDING → COMPLETED, EXPIRED or CANCELLED. One per match.
 
 ## Matching
-An hourly job compares open LOST and FOUND reports (same category, nearby areas, overlapping time) and scores them: Location (30) + Text similarity (40) + Attributes (30). It creates a `Match` above a threshold (undecided) and stores `algoVersion`. The job is idempotent: running twice creates no duplicates. How time is scored inside the three parts is an open question.
+The matching job compares open LOST and FOUND reports from different users, with the same category and area and a found date within the configured 30-day window (including the preceding day for the two-hour tolerance). Pure scoring uses Location (30), Text similarity (40), and Attributes (30); identifiers such as serial numbers and IMEIs are never selected for scoring. Eligible pairs scoring at least 60 receive a `SUGGESTED` Match. Each lost report has at most three active suggestions, which expire after seven days; duplicate pairs are skipped and lost-report status is recomputed after creation or expiry.
+
+`runMatching` processes bounded batches under a PostgreSQL transaction advisory lock and records count-only `MatchRun` summaries. `/api/jobs/matching` requires `CRON_SECRET`; `npm run match:run` runs the same job locally. Deployment scheduler configuration remains to be confirmed. A new match creates exactly one `NEW_MATCH` notification for the lost reporter; there are no finder notifications or email/SMS sends.
+
+The dashboard's owner-scoped queries use the owner's lost-report title and only the found report's public date and area. They do not select found descriptions, private attributes, identifiers, photos, or finder identity. The unread count is limited to that app user's unread `NEW_MATCH` notifications. Report submissions are limited to five per type in a rolling 24-hour window; drafts are excluded.
 
 ## Storage
 - PostgreSQL: all state, encrypted answers, hashed codes, and private report photo bytes in `ReportPhotoData`. Photo metadata is stored separately in `ReportPhoto`; ordinary report and photo-list queries never select the byte column.

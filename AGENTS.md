@@ -9,7 +9,7 @@ Rudisha is a lost-and-found web app for Nairobi. Owners report lost items, finde
 4. `context/code-standards.md`: how code is written
 5. `context/ai-workflow-rules.md`: how you must work
 6. `context/progress-tracker.md`: where the build stands, open questions, decisions
-7. The spec for your task in `context/feature-specs/`
+7. The spec for your task in `context/feature-spec/`
 
 
 

@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { report } = vi.hoisted(() => ({
+const { report, match, notification } = vi.hoisted(() => ({
   report: { findMany: vi.fn() },
+  match: { findMany: vi.fn() },
+  notification: { count: vi.fn(), findMany: vi.fn() },
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/server/db/client", () => ({ prisma: { report } }));
+vi.mock("@/server/db/client", () => ({
+  prisma: { report, match, notification },
+}));
 
 import { getDashboardData } from "./dashboard";
 
@@ -21,11 +25,16 @@ const baseReport = {
   updatedAt: new Date("2026-12-01T08:00:00.000Z"),
   area: null,
   category: null,
+  lostMatches: [],
+  foundMatches: [],
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   report.findMany.mockResolvedValue([]);
+  match.findMany.mockResolvedValue([]);
+  notification.count.mockResolvedValue(0);
+  notification.findMany.mockResolvedValue([]);
 });
 
 describe("getDashboardData", () => {
@@ -51,6 +60,21 @@ describe("getDashboardData", () => {
         updatedAt: true,
         area: { select: { name: true } },
         category: { select: { name: true, slug: true } },
+        lostMatches: {
+          where: {
+            status: "SUGGESTED",
+            expiresAt: { gt: expect.any(Date) },
+          },
+          orderBy: { suggestedAt: "desc" },
+          take: 1,
+          select: { id: true },
+        },
+        foundMatches: {
+          where: { status: "VERIFYING" },
+          orderBy: { claimedAt: "desc" },
+          take: 1,
+          select: { id: true },
+        },
       },
     });
   });
@@ -103,5 +127,141 @@ describe("getDashboardData", () => {
     expect(data.alert).toBeNull();
     expect(data.unreadMatches).toBe(0);
     expect(report.findMany.mock.calls[0]?.[0]).toMatchObject({ take: 20 });
+  });
+
+  it("returns the newest owner match, unread count, and a privacy-limited alert", async () => {
+    const suggestedAt = new Date("2026-12-03T08:00:00.000Z");
+    const foundDate = new Date("2026-12-02T00:00:00.000Z");
+    report.findMany.mockResolvedValue([
+      {
+        ...baseReport,
+        status: "MATCHED",
+        title: "Black phone",
+        lostMatches: [{ id: "match-1" }],
+      },
+    ]);
+    match.findMany.mockResolvedValue([
+      {
+        id: "match-1",
+        score: 71,
+        suggestedAt,
+        ownerSeenAt: null,
+        lostReport: { title: "Black phone" },
+        foundReport: { occurredOn: foundDate, area: { name: "Westlands" } },
+      },
+    ]);
+    notification.count.mockResolvedValue(1);
+
+    const data = await getDashboardData(userId);
+
+    expect(data.cases[0]?.match).toEqual({ id: "match-1" });
+    expect(data.alert).toEqual({
+      matchId: "match-1",
+      view: "owner",
+      score: 71,
+      itemTitle: "Black phone",
+      areaName: "Westlands",
+      foundDate,
+    });
+    expect(data.unreadMatches).toBe(1);
+    expect(data.activity[0]).toMatchObject({
+      id: "match:match-1",
+      text: "71% match for your Black phone. Review it now.",
+      isNew: true,
+    });
+
+    const matchQuery = match.findMany.mock.calls[0]?.[0];
+    expect(matchQuery).toMatchObject({
+      where: {
+        status: "SUGGESTED",
+        lostReport: { reporterId: userId },
+      },
+      select: {
+        lostReport: { select: { title: true } },
+        foundReport: {
+          select: {
+            occurredOn: true,
+            area: { select: { name: true } },
+          },
+        },
+      },
+    });
+    expect(matchQuery?.select.foundReport.select).toEqual({
+      occurredOn: true,
+      area: { select: { name: true } },
+    });
+    expect(notification.count).toHaveBeenCalledWith({
+      where: { userId, type: "NEW_MATCH", readAt: null },
+    });
+  });
+
+  it("adds the claimed match to the finder's found case and activity feed", async () => {
+    const claimedAt = new Date("2026-12-04T08:00:00.000Z");
+    const foundReport = {
+      ...baseReport,
+      id: "found-report-1",
+      type: "FOUND" as const,
+      status: "VERIFYING" as const,
+      title: "Black Samsung phone",
+      foundMatches: [{ id: "match-claimed" }],
+    };
+    report.findMany.mockResolvedValue([foundReport]);
+    notification.findMany.mockResolvedValue([
+      {
+        id: "notification-1",
+        createdAt: claimedAt,
+        readAt: null,
+        match: { foundReport: { title: "Black Samsung phone" } },
+      },
+    ]);
+
+    const data = await getDashboardData(userId);
+
+    expect(data.cases[0]).toMatchObject({
+      id: foundReport.id,
+      type: "FOUND",
+      status: "VERIFYING",
+      match: { id: "match-claimed" },
+    });
+    expect(data.activity[0]).toMatchObject({
+      id: "claim:notification-1",
+      occurredAt: claimedAt,
+      text: "An owner has claimed Black Samsung phone.",
+      isNew: true,
+    });
+    expect(report.findMany.mock.calls[0]?.[0].select.foundMatches).toEqual({
+      where: { status: "VERIFYING" },
+      orderBy: { claimedAt: "desc" },
+      take: 1,
+      select: { id: true },
+    });
+    expect(notification.findMany).toHaveBeenCalledWith({
+      where: { userId, type: "VERIFICATION_REQUESTED" },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: {
+        id: true,
+        createdAt: true,
+        readAt: true,
+        match: {
+          select: { foundReport: { select: { title: true } } },
+        },
+      },
+    });
+  });
+
+  it("scopes match and unread queries to the requested owner", async () => {
+    await getDashboardData("owner-a");
+    await getDashboardData("owner-b");
+
+    expect(
+      match.findMany.mock.calls.map(([query]) => query.where.lostReport),
+    ).toEqual([{ reporterId: "owner-a" }, { reporterId: "owner-b" }]);
+    expect(
+      notification.count.mock.calls.map(([query]) => query.where.userId),
+    ).toEqual(["owner-a", "owner-b"]);
+    expect(
+      notification.findMany.mock.calls.map(([query]) => query.where.userId),
+    ).toEqual(["owner-a", "owner-b"]);
   });
 });

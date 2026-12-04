@@ -21,12 +21,15 @@ enum UserRole {
 model User {
   id          String     @id @default(uuid()) @db.Uuid
   clerkUserId String     @unique
+  // private
+  email       String?    @unique
   role        UserRole   @default(USER)
   isSuspended Boolean    @default(false)
   createdAt   DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
   areas       UserArea[]
   reports     Report[]
+  notifications Notification[]
 }
 
 model Area {
@@ -66,6 +69,34 @@ enum ReportStatus {
 enum ItemLocation {
   WITH_FINDER
   LEFT_AT_PLACE
+}
+
+enum MatchStatus {
+  SUGGESTED
+  DISMISSED
+  VERIFYING
+  VERIFIED
+  REJECTED
+  CLOSED
+  EXPIRED
+}
+
+enum NotificationType {
+  NEW_MATCH
+  VERIFICATION_REQUESTED
+  ANSWERS_SUBMITTED
+  ANSWERS_APPROVED
+  ANSWERS_REJECTED
+  HANDOVER_READY
+  HANDOVER_COMPLETED
+  CASE_CLOSED
+}
+
+enum MatchRunStatus {
+  RUNNING
+  OK
+  FAILED
+  SKIPPED
 }
 
 model Category {
@@ -133,6 +164,8 @@ model Report {
   photos              ReportPhoto[]
   // private
   verificationQuestions VerificationQuestion[]
+  lostMatches           Match[]                @relation("LostReportMatches")
+  foundMatches          Match[]                @relation("FoundReportMatches")
 
   @@index([reporterId, status])
   @@index([type, status, areaId, categoryId])
@@ -167,4 +200,75 @@ model ReportPhotoData {
   photoId String     @id @db.Uuid
   bytes   Bytes
   photo   ReportPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+}
+
+model Match {
+  // owner-visible
+  id              String      @id @default(uuid()) @db.Uuid
+  // owner-visible
+  reference       String      @unique
+  // internal
+  lostReportId    String      @db.Uuid
+  // internal
+  foundReportId   String      @db.Uuid
+  // owner-visible
+  status          MatchStatus @default(SUGGESTED)
+  // owner-visible
+  score           Int
+  // owner-visible
+  scoreLocation   Int
+  // owner-visible
+  scoreText       Int
+  // owner-visible
+  scoreAttributes Int
+  // owner-visible: coarse verdicts and sub-scores only
+  breakdown       Json
+  // internal
+  algoVersion     String
+  // owner-visible
+  suggestedAt     DateTime    @default(now()) @db.Timestamptz(3)
+  // owner-visible
+  expiresAt       DateTime    @db.Timestamptz(3)
+  // internal
+  ownerSeenAt     DateTime?   @db.Timestamptz(3)
+  // owner-visible
+  claimedAt       DateTime?   @db.Timestamptz(3)
+  // internal
+  dismissedAt     DateTime?   @db.Timestamptz(3)
+  // internal
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+  // internal
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(3)
+  lostReport      Report      @relation("LostReportMatches", fields: [lostReportId], references: [id], onDelete: Cascade)
+  foundReport     Report      @relation("FoundReportMatches", fields: [foundReportId], references: [id], onDelete: Cascade)
+  notifications   Notification[]
+
+  @@unique([lostReportId, foundReportId])
+  @@index([lostReportId, status])
+  @@index([foundReportId, status])
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  matchId   String?          @db.Uuid
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match?           @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model MatchRun {
+  id             String         @id @default(uuid()) @db.Uuid
+  startedAt      DateTime       @default(now()) @db.Timestamptz(3)
+  finishedAt     DateTime?      @db.Timestamptz(3)
+  status         MatchRunStatus @default(RUNNING)
+  algoVersion    String
+  pairsEvaluated Int            @default(0)
+  matchesCreated Int            @default(0)
+  matchesExpired Int            @default(0)
+  errorSummary   String?        @db.Text
 }

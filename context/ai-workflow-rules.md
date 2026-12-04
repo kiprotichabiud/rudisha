@@ -7,7 +7,7 @@ Spec-driven, one small unit at a time. The context files say what to build, how,
 
 ## Before you code
 1. Read the files listed in `AGENTS.md`, in order.
-2. Find your spec in `context/feature-specs/`. **No spec, no feature code.** If none exists, draft one and ask for approval first.
+2. Find your spec in `context/feature-spec/`. **No spec, no feature code.** If none exists, draft one and ask for approval first.
 3. Open the Figma frame(s) for the screen you are building (ids in `ui-context.md`).
 4. If anything is unclear, or two files disagree and `AGENTS.md` does not settle it, stop and ask.
 

@@ -1,20 +1,25 @@
 export function MatchScoreRing({
   score,
   size = 112,
+  ariaLabel,
+  darkSurface = false,
 }: {
   score: number;
-  size?: 92 | 112;
+  size?: 56 | 92 | 112;
+  ariaLabel?: string;
+  darkSurface?: boolean;
 }) {
-  const radius = size === 92 ? 38 : 47;
+  const radius = size === 56 ? 22 : size === 92 ? 38 : 47;
+  const strokeWidth = size === 56 ? 3 : 5;
   const circumference = 2 * Math.PI * radius;
   const clampedScore = Math.max(0, Math.min(100, score));
 
   return (
     <div
-      className="relative grid shrink-0 place-items-center"
+      className={`relative grid shrink-0 place-items-center ${darkSurface ? "rounded-full bg-foreground" : ""}`}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`${clampedScore}% match score`}
+      aria-label={ariaLabel ?? `${clampedScore}% match score`}
     >
       <svg
         aria-hidden="true"
@@ -27,7 +32,7 @@ export function MatchScoreRing({
           r={radius}
           fill="none"
           stroke="currentColor"
-          strokeWidth="5"
+          strokeWidth={strokeWidth}
           className="text-background/20"
         />
         <circle
@@ -36,7 +41,7 @@ export function MatchScoreRing({
           r={radius}
           fill="none"
           stroke="currentColor"
-          strokeWidth="5"
+          strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - clampedScore / 100)}
           strokeLinecap="round"
@@ -45,7 +50,7 @@ export function MatchScoreRing({
       </svg>
       <span
         aria-hidden="true"
-        className="font-display text-3xl text-background"
+        className={`font-display text-background ${size === 56 ? "text-sm" : "text-3xl"}`}
       >
         {clampedScore}%
       </span>

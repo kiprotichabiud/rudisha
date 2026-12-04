@@ -11,6 +11,7 @@ import {
   getOwnDraft,
   InvalidState,
   NotFound,
+  ReportSubmissionLimitReached,
   saveFoundDraft,
   saveLostDraft,
   submitFoundReport,
@@ -28,6 +29,7 @@ type ActionResult<T> =
         | "forbidden"
         | "invalid_state"
         | "validation"
+        | "rate_limit"
         | "error";
       message: string;
       issues?: z.ZodIssue[];
@@ -49,6 +51,9 @@ function toActionError<T>(error: unknown): ActionResult<T> {
   }
   if (error instanceof InvalidState) {
     return { ok: false, code: "invalid_state", message: error.message };
+  }
+  if (error instanceof ReportSubmissionLimitReached) {
+    return { ok: false, code: "rate_limit", message: error.message };
   }
   if (error instanceof ValidationFailed) {
     return {
