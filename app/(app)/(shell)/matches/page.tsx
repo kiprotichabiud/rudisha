@@ -5,6 +5,7 @@ import { connection } from "next/server";
 
 import { AppButton } from "@/components/brand/app-button";
 import { Chip } from "@/components/brand/chip";
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 import { MatchScoreRing } from "@/components/brand/match-score-ring";
 import { thumbnail, caseDateLabel } from "@/lib/dashboard";
 import { bandLabel, expiryLabel } from "@/lib/matches";
@@ -25,8 +26,9 @@ export default function MatchesPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8">
-          Loading matches…
+        <main className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-16 sm:px-8">
+          <LoadingSpinner label="Loading matches" />
+          <span aria-hidden="true">Loading matches…</span>
         </main>
       }
     >

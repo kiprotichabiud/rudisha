@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { Pill } from "@/components/brand/pill";
 import { StepBars } from "@/components/auth/step-bars";
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { AFTER_ONBOARDING_PATH } from "@/lib/auth-routes";
 
@@ -12,8 +13,9 @@ export default function OnboardingPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 xl:px-20">
-          Loading setup…
+        <main className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-16 sm:px-8 xl:px-20">
+          <LoadingSpinner label="Loading setup" />
+          <span aria-hidden="true">Loading setup…</span>
         </main>
       }
     >

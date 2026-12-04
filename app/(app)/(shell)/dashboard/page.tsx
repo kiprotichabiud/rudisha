@@ -3,6 +3,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { connection } from "next/server";
 
 import { ActivityCard } from "@/components/dashboard/activity-card";
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 import { DismissedMatchToast } from "@/components/dashboard/dismissed-match-toast";
 import { DashboardCases } from "@/components/dashboard/dashboard-cases";
 import { DashboardGreetingRow } from "@/components/dashboard/dashboard-greeting-row";
@@ -21,8 +22,9 @@ export default function DashboardPage({
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 xl:px-20">
-          Loading dashboard…
+        <main className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-16 sm:px-8 xl:px-20">
+          <LoadingSpinner label="Loading dashboard" />
+          <span aria-hidden="true">Loading dashboard…</span>
         </main>
       }
     >

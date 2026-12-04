@@ -2,6 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 import { cn } from "@/lib/utils";
 
 interface ChoiceCardProps {
@@ -57,12 +58,15 @@ export function ChoiceCard({
       </span>
       <span
         className={cn(
-          "mt-auto grid h-12 min-w-12 place-items-center rounded-full px-3 transition-transform group-hover:translate-x-1",
+          "mt-auto flex h-12 min-w-12 items-center justify-center gap-2 rounded-full px-3 transition-transform group-hover:translate-x-1",
           isFound ? "bg-mint text-green" : "bg-foreground text-background",
         )}
       >
         {busy ? (
-          "Saving…"
+          <>
+            <LoadingSpinner decorative className="size-4" />
+            <span>Saving…</span>
+          </>
         ) : (
           <ArrowRight aria-hidden="true" className="h-5 w-5" />
         )}

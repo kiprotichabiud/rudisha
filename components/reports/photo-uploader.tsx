@@ -2,6 +2,8 @@
 
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
+
 export interface PhotoInfo {
   id: string;
   reportId: string;
@@ -210,7 +212,11 @@ export function PhotoUploader({
               className="h-full w-full object-cover"
             />
             {item.uploading ? (
-              <figcaption className="absolute inset-x-0 bottom-0 bg-foreground/80 px-2 py-1 text-center text-xs text-background">
+              <figcaption
+                role="status"
+                className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-foreground/80 px-2 py-1 text-center text-xs text-background"
+              >
+                <LoadingSpinner decorative className="size-3" />
                 {item.progress ?? 0}%
               </figcaption>
             ) : null}

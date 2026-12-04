@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { AppButton } from "@/components/brand/app-button";
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 import { AreaPicker } from "@/components/onboarding/area-picker";
 import { ChoiceCard } from "@/components/onboarding/choice-card";
 import {
@@ -78,7 +79,14 @@ export function OnboardingForm() {
           disabled={saving}
           onClick={() => void finish("dashboard")}
         >
-          {pendingIntent === "dashboard" ? "Saving…" : "Go to my dashboard"}
+          {pendingIntent === "dashboard" ? (
+            <>
+              <LoadingSpinner decorative className="mr-2" />
+              Saving…
+            </>
+          ) : (
+            "Go to my dashboard"
+          )}
         </AppButton>
         <AppButton
           type="button"
@@ -86,7 +94,14 @@ export function OnboardingForm() {
           disabled={saving}
           onClick={() => void finish("skip")}
         >
-          {pendingIntent === "skip" ? "Saving…" : "Skip for now"}
+          {pendingIntent === "skip" ? (
+            <>
+              <LoadingSpinner decorative className="mr-2" />
+              Saving…
+            </>
+          ) : (
+            "Skip for now"
+          )}
         </AppButton>
       </div>
     </>

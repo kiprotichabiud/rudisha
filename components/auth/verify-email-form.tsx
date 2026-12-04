@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useSignUp } from "@clerk/nextjs";
 
 import { AppButton } from "@/components/brand/app-button";
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 import { Logo } from "@/components/brand/logo";
 import { Pill } from "@/components/brand/pill";
 import { AuthMessage } from "@/components/auth/auth-message";
@@ -122,7 +123,14 @@ export function VerifyEmailForm() {
   const formattedTimer = `0:${String(secondsRemaining).padStart(2, "0")}`;
 
   if (!signUp?.emailAddress) {
-    return <main className="min-h-screen bg-background" aria-busy="true" />;
+    return (
+      <main
+        className="grid min-h-screen place-items-center bg-background"
+        aria-busy="true"
+      >
+        <LoadingSpinner label="Loading email verification" className="size-8" />
+      </main>
+    );
   }
 
   return (

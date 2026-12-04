@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { AppButton } from "@/components/brand/app-button";
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -105,7 +106,14 @@ export function MatchActions({
           size="compact"
           className="min-[1100px]:flex-1"
         >
-          {pending ? "Please wait…" : "This is mine, claim it"}
+          {pending ? (
+            <>
+              <LoadingSpinner decorative className="mr-2" />
+              Please wait…
+            </>
+          ) : (
+            "This is mine, claim it"
+          )}
         </AppButton>
         <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <AlertDialogTrigger
@@ -130,7 +138,14 @@ export function MatchActions({
                   void dismiss();
                 }}
               >
-                {pending ? "Please wait…" : "Yes, not mine"}
+                {pending ? (
+                  <>
+                    <LoadingSpinner decorative className="mr-2" />
+                    Please wait…
+                  </>
+                ) : (
+                  "Yes, not mine"
+                )}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
