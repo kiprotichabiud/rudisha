@@ -119,11 +119,31 @@ async function main() {
         },
       });
 
-      return { removedFinderNotifications: deleted.count };
+      // Answers are removed by cascade from their attempts.
+      const deletedAttempts = await tx.verificationAttempt.deleteMany({
+        where: { matchId: match.id },
+      });
+      await tx.notification.deleteMany({
+        where: {
+          matchId: match.id,
+          type: {
+            in: [
+              NotificationType.ANSWERS_SUBMITTED,
+              NotificationType.ANSWERS_APPROVED,
+              NotificationType.ANSWERS_REJECTED,
+            ],
+          },
+        },
+      });
+
+      return {
+        removedFinderNotifications: deleted.count,
+        removedAttempts: deletedAttempts.count,
+      };
     });
 
     console.log(
-      `Match ${reference} reset to SUGGESTED. Removed ${result.removedFinderNotifications} finder notification(s).`,
+      `Match ${reference} reset to SUGGESTED. Removed ${result.removedFinderNotifications} finder notification(s) and ${result.removedAttempts} verification attempt(s).`,
     );
   } catch (error) {
     console.error(

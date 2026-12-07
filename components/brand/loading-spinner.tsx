@@ -22,7 +22,10 @@ export function LoadingSpinner({
       aria-hidden={decorative}
       aria-label={decorative ? undefined : label}
       role={decorative ? "presentation" : "status"}
-      className={cn("text-primary motion-reduce:animate-none", className)}
+      className={cn(
+        "size-8 text-primary motion-reduce:animate-none",
+        className,
+      )}
       {...props}
     />
   );

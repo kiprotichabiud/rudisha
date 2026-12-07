@@ -21,6 +21,8 @@ const isPublicRoute = createRouteMatcher([
 ]);
 
 const isAuthRoute = createRouteMatcher([SIGN_IN_PATH, SIGN_UP_PATH]);
+const isVerificationRoute = (pathname: string) =>
+  /^\/matches\/[^/]+\/verify\/?$/.test(pathname);
 
 export default clerkMiddleware(async (auth, request) => {
   if (request.nextUrl.pathname === "/api/jobs/matching") {
@@ -33,7 +35,10 @@ export default clerkMiddleware(async (auth, request) => {
     return NextResponse.redirect(new URL(AFTER_SIGN_IN_PATH, request.url));
   }
 
-  if (!isPublicRoute(request)) {
+  if (
+    !isPublicRoute(request) &&
+    !isVerificationRoute(request.nextUrl.pathname)
+  ) {
     await auth.protect();
   }
 });

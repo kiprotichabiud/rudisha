@@ -140,16 +140,23 @@ describe("getDashboardData", () => {
         lostMatches: [{ id: "match-1" }],
       },
     ]);
-    match.findMany.mockResolvedValue([
-      {
-        id: "match-1",
-        score: 71,
-        suggestedAt,
-        ownerSeenAt: null,
-        lostReport: { title: "Black phone" },
-        foundReport: { occurredOn: foundDate, area: { name: "Westlands" } },
-      },
-    ]);
+    match.findMany.mockImplementation(async ({ where }) =>
+      where.status === "SUGGESTED"
+        ? [
+            {
+              id: "match-1",
+              score: 71,
+              suggestedAt,
+              ownerSeenAt: null,
+              lostReport: { title: "Black phone" },
+              foundReport: {
+                occurredOn: foundDate,
+                area: { name: "Westlands" },
+              },
+            },
+          ]
+        : [],
+    );
     notification.count.mockResolvedValue(1);
 
     const data = await getDashboardData(userId);
@@ -209,9 +216,13 @@ describe("getDashboardData", () => {
     notification.findMany.mockResolvedValue([
       {
         id: "notification-1",
+        type: "VERIFICATION_REQUESTED",
         createdAt: claimedAt,
         readAt: null,
-        match: { foundReport: { title: "Black Samsung phone" } },
+        match: {
+          lostReport: { title: "Lost phone" },
+          foundReport: { title: "Black Samsung phone" },
+        },
       },
     ]);
 
@@ -224,7 +235,7 @@ describe("getDashboardData", () => {
       match: { id: "match-claimed" },
     });
     expect(data.activity[0]).toMatchObject({
-      id: "claim:notification-1",
+      id: "verification:notification-1",
       occurredAt: claimedAt,
       text: "An owner has claimed Black Samsung phone.",
       isNew: true,
@@ -236,27 +247,82 @@ describe("getDashboardData", () => {
       select: { id: true },
     });
     expect(notification.findMany).toHaveBeenCalledWith({
-      where: { userId, type: "VERIFICATION_REQUESTED" },
+      where: {
+        userId,
+        type: {
+          in: [
+            "VERIFICATION_REQUESTED",
+            "ANSWERS_SUBMITTED",
+            "ANSWERS_APPROVED",
+            "ANSWERS_REJECTED",
+          ],
+        },
+      },
       orderBy: { createdAt: "desc" },
       take: 20,
       select: {
         id: true,
+        type: true,
         createdAt: true,
         readAt: true,
         match: {
-          select: { foundReport: { select: { title: true } } },
+          select: {
+            lostReport: { select: { title: true } },
+            foundReport: { select: { title: true } },
+          },
         },
       },
     });
+  });
+
+  it("gives the owner the claimed match with its attempt state on a verifying lost report", async () => {
+    const lostReport = {
+      ...baseReport,
+      id: "lost-1",
+      type: "LOST" as const,
+      status: "VERIFYING" as const,
+      title: "Lost phone",
+    };
+    report.findMany.mockResolvedValue([lostReport]);
+    match.findMany.mockImplementation(async ({ where }) =>
+      where.status === "VERIFYING"
+        ? [
+            {
+              id: "match-owner",
+              lostReportId: "lost-1",
+              verificationAttempts: [{ status: "PENDING" }],
+              _count: { verificationAttempts: 2 },
+            },
+          ]
+        : [],
+    );
+
+    const data = await getDashboardData(userId);
+
+    expect(data.cases[0]?.match).toEqual({
+      id: "match-owner",
+      verification: { attemptsUsed: 2, pendingAttempt: true },
+    });
+    expect(match.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: "VERIFYING", lostReport: { reporterId: userId } },
+      }),
+    );
   });
 
   it("scopes match and unread queries to the requested owner", async () => {
     await getDashboardData("owner-a");
     await getDashboardData("owner-b");
 
+    // Each load runs the suggested-match and claimed-match queries, both owner-scoped.
     expect(
       match.findMany.mock.calls.map(([query]) => query.where.lostReport),
-    ).toEqual([{ reporterId: "owner-a" }, { reporterId: "owner-b" }]);
+    ).toEqual([
+      { reporterId: "owner-a" },
+      { reporterId: "owner-a" },
+      { reporterId: "owner-b" },
+      { reporterId: "owner-b" },
+    ]);
     expect(
       notification.count.mock.calls.map(([query]) => query.where.userId),
     ).toEqual(["owner-a", "owner-b"]);

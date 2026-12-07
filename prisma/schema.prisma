@@ -19,16 +19,16 @@ enum UserRole {
 }
 
 model User {
-  id          String     @id @default(uuid()) @db.Uuid
-  clerkUserId String     @unique
+  id            String         @id @default(uuid()) @db.Uuid
+  clerkUserId   String         @unique
   // private
-  email       String?    @unique
-  role        UserRole   @default(USER)
-  isSuspended Boolean    @default(false)
-  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
-  areas       UserArea[]
-  reports     Report[]
+  email         String?        @unique
+  role          UserRole       @default(USER)
+  isSuspended   Boolean        @default(false)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  areas         UserArea[]
+  reports       Report[]
   notifications Notification[]
 }
 
@@ -71,6 +71,12 @@ enum ItemLocation {
   LEFT_AT_PLACE
 }
 
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum MatchStatus {
   SUGGESTED
   DISMISSED
@@ -109,59 +115,59 @@ model Category {
 
 model Report {
   // private
-  id                  String        @id @default(uuid()) @db.Uuid
+  id                    String                 @id @default(uuid()) @db.Uuid
   // public
-  type                ReportType
+  type                  ReportType
   // private
-  status              ReportStatus  @default(DRAFT)
+  status                ReportStatus           @default(DRAFT)
   // private
-  reporterId          String        @db.Uuid
+  reporterId            String                 @db.Uuid
   // public
-  categoryId          String?       @db.Uuid
+  categoryId            String?                @db.Uuid
   // public
-  areaId              String?       @db.Uuid
+  areaId                String?                @db.Uuid
   // public
-  title               String?
+  title                 String?
   // public
-  occurredOn          DateTime?     @db.Date
+  occurredOn            DateTime?              @db.Date
   // private; minutes after midnight
-  windowStart         Int?
+  windowStart           Int?
   // private; minutes after midnight
-  windowEnd           Int?
+  windowEnd             Int?
   // public
-  locationRadiusM     Int           @default(500)
+  locationRadiusM       Int                    @default(500)
   // private
-  specificPlace       String?
+  specificPlace         String?
   // private
-  brand               String?
+  brand                 String?
   // private
-  color               String?
+  color                 String?
   // private
-  distinguishingMarks String?
+  distinguishingMarks   String?
   // private
-  description         String?
+  description           String?
   // private
-  identifiers         String?
+  identifiers           String?
   // private
-  privateNotes        String?
+  privateNotes          String?
   // private
-  itemLocation        ItemLocation?
+  itemLocation          ItemLocation?
   // private
-  itemLocationNote    String?
+  itemLocationNote      String?
   // private
-  submittedAt         DateTime?     @db.Timestamptz(3)
+  submittedAt           DateTime?              @db.Timestamptz(3)
   // private
-  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  createdAt             DateTime               @default(now()) @db.Timestamptz(3)
   // private
-  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+  updatedAt             DateTime               @updatedAt @db.Timestamptz(3)
   // private
-  reporter            User          @relation(fields: [reporterId], references: [id])
+  reporter              User                   @relation(fields: [reporterId], references: [id])
   // public
-  category            Category?     @relation(fields: [categoryId], references: [id])
+  category              Category?              @relation(fields: [categoryId], references: [id])
   // public
-  area                Area?         @relation(fields: [areaId], references: [id])
+  area                  Area?                  @relation(fields: [areaId], references: [id])
   // private
-  photos              ReportPhoto[]
+  photos                ReportPhoto[]
   // private
   verificationQuestions VerificationQuestion[]
   lostMatches           Match[]                @relation("LostReportMatches")
@@ -172,76 +178,120 @@ model Report {
 }
 
 model VerificationQuestion {
-  id                String   @id @default(uuid()) @db.Uuid
-  reportId          String   @db.Uuid
+  id                String               @id @default(uuid()) @db.Uuid
+  reportId          String               @db.Uuid
   position          Int
-  prompt            String   @db.Text
-  expectedAnswerEnc String   @db.Text
-  createdAt         DateTime @default(now()) @db.Timestamptz(3)
-  report            Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  prompt            String               @db.Text
+  expectedAnswerEnc String               @db.Text
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  report            Report               @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  // private
+  answers           VerificationAnswer[]
 
   @@unique([reportId, position])
 }
 
+model VerificationAttempt {
+  // private
+  id          String               @id @default(uuid()) @db.Uuid
+  // private
+  matchId     String               @db.Uuid
+  // private
+  attemptNo   Int
+  // private
+  status      VerificationStatus   @default(PENDING)
+  // private
+  reviewNote  String?              @db.Text
+  // private
+  submittedAt DateTime             @default(now()) @db.Timestamptz(3)
+  // private
+  reviewedAt  DateTime?            @db.Timestamptz(3)
+  // private
+  match       Match                @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  // private
+  answers     VerificationAnswer[]
+
+  @@unique([matchId, attemptNo])
+}
+
+model VerificationAnswer {
+  // private
+  id         String               @id @default(uuid()) @db.Uuid
+  // private
+  attemptId  String               @db.Uuid
+  // private
+  questionId String               @db.Uuid
+  // private
+  answerEnc  String               @db.Text
+  // private
+  attempt    VerificationAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  // private
+  question   VerificationQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+}
+
 model ReportPhoto {
-  id          String   @id @default(uuid()) @db.Uuid
-  reportId    String   @db.Uuid
+  id          String           @id @default(uuid()) @db.Uuid
+  reportId    String           @db.Uuid
   contentType String
   sizeBytes   Int
   position    Int
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  report      Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
   data        ReportPhotoData?
 
   @@unique([reportId, position])
 }
 
 model ReportPhotoData {
-  photoId String     @id @db.Uuid
+  photoId String      @id @db.Uuid
   bytes   Bytes
   photo   ReportPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
 }
 
 model Match {
   // owner-visible
-  id              String      @id @default(uuid()) @db.Uuid
+  id                   String                @id @default(uuid()) @db.Uuid
   // owner-visible
-  reference       String      @unique
+  reference            String                @unique
   // internal
-  lostReportId    String      @db.Uuid
+  lostReportId         String                @db.Uuid
   // internal
-  foundReportId   String      @db.Uuid
+  foundReportId        String                @db.Uuid
   // owner-visible
-  status          MatchStatus @default(SUGGESTED)
+  status               MatchStatus           @default(SUGGESTED)
   // owner-visible
-  score           Int
+  score                Int
   // owner-visible
-  scoreLocation   Int
+  scoreLocation        Int
   // owner-visible
-  scoreText       Int
+  scoreText            Int
   // owner-visible
-  scoreAttributes Int
+  scoreAttributes      Int
   // owner-visible: coarse verdicts and sub-scores only
-  breakdown       Json
+  breakdown            Json
   // internal
-  algoVersion     String
+  algoVersion          String
   // owner-visible
-  suggestedAt     DateTime    @default(now()) @db.Timestamptz(3)
+  suggestedAt          DateTime              @default(now()) @db.Timestamptz(3)
   // owner-visible
-  expiresAt       DateTime    @db.Timestamptz(3)
+  expiresAt            DateTime              @db.Timestamptz(3)
   // internal
-  ownerSeenAt     DateTime?   @db.Timestamptz(3)
+  ownerSeenAt          DateTime?             @db.Timestamptz(3)
   // owner-visible
-  claimedAt       DateTime?   @db.Timestamptz(3)
+  claimedAt            DateTime?             @db.Timestamptz(3)
   // internal
-  dismissedAt     DateTime?   @db.Timestamptz(3)
+  dismissedAt          DateTime?             @db.Timestamptz(3)
   // internal
-  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+  createdAt            DateTime              @default(now()) @db.Timestamptz(3)
   // internal
-  updatedAt       DateTime    @updatedAt @db.Timestamptz(3)
-  lostReport      Report      @relation("LostReportMatches", fields: [lostReportId], references: [id], onDelete: Cascade)
-  foundReport     Report      @relation("FoundReportMatches", fields: [foundReportId], references: [id], onDelete: Cascade)
-  notifications   Notification[]
+  updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
+  lostReport           Report                @relation("LostReportMatches", fields: [lostReportId], references: [id], onDelete: Cascade)
+  foundReport          Report                @relation("FoundReportMatches", fields: [foundReportId], references: [id], onDelete: Cascade)
+  // private
+  verificationAttempts VerificationAttempt[]
+  notifications        Notification[]
 
   @@unique([lostReportId, foundReportId])
   @@index([lostReportId, status])

@@ -378,7 +378,8 @@ describe("activityFromReports", () => {
       [
         {
           id: "notification-1",
-          foundTitle: "Black phone",
+          type: "VERIFICATION_REQUESTED",
+          itemTitle: "Black phone",
           createdAt: nairobiTime("2026-11-15", "11:50"),
           readAt: null,
         },
@@ -387,13 +388,78 @@ describe("activityFromReports", () => {
 
     expect(activity).toEqual([
       {
-        id: "claim:notification-1",
+        id: "verification:notification-1",
         occurredAt: nairobiTime("2026-11-15", "11:50"),
         timeLabel: "11:50",
         text: "An owner has claimed Black phone.",
         isNew: true,
       },
     ]);
+  });
+
+  it.each([
+    ["VERIFICATION_REQUESTED", "An owner has claimed Black phone."],
+    [
+      "ANSWERS_SUBMITTED",
+      "An owner answered your questions for Black phone. Review them now.",
+    ],
+    ["ANSWERS_APPROVED", "Approved! Black phone is ready for handover."],
+    ["ANSWERS_REJECTED", "Your answers for Black phone weren't a match."],
+  ] as const)("writes the %s activity text", (type, text) => {
+    const [activity] = activityFromReports(
+      [],
+      now,
+      [],
+      [
+        {
+          id: "notification-2",
+          type,
+          itemTitle: "Black phone",
+          createdAt: nairobiTime("2026-11-15", "11:50"),
+          readAt: nairobiTime("2026-11-15", "11:51"),
+        },
+      ],
+    );
+
+    expect(activity).toMatchObject({ text, isNew: false });
+  });
+});
+
+describe("caseStatus verification states", () => {
+  const lostVerifying = {
+    id: "lost-1",
+    type: "LOST" as const,
+    status: "VERIFYING" as const,
+  };
+
+  it("shows the owner a waiting state with a ghost link while answers are pending", () => {
+    expect(
+      caseStatus(lostVerifying, {
+        id: "match-1",
+        verification: { attemptsUsed: 1, pendingAttempt: true },
+      }),
+    ).toMatchObject({
+      stage: 4,
+      chip: "WAITING",
+      variant: "neutral",
+      buttonLabel: "View status",
+      buttonVariant: "ghost",
+      href: "/matches/match-1/verify",
+    });
+  });
+
+  it("shows the owner a continue state when attempts are left and nothing is pending", () => {
+    expect(
+      caseStatus(lostVerifying, {
+        id: "match-1",
+        verification: { attemptsUsed: 1, pendingAttempt: false },
+      }),
+    ).toMatchObject({
+      chip: "VERIFYING",
+      buttonLabel: "Continue →",
+      buttonVariant: "dark",
+      href: "/matches/match-1/verify",
+    });
   });
 });
 

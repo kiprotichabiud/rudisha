@@ -14,6 +14,7 @@
     "match:explain": "tsx scripts/match-explain.ts",
     "match:run": "node --conditions=react-server --import tsx scripts/match-run.ts",
     "match:reset": "node --conditions=react-server --import tsx scripts/match-reset.ts",
+    "verify:review": "node --conditions=react-server --import tsx scripts/verify-review.ts",
     "seed:demo": "node --conditions=react-server --import tsx scripts/seed-demo.ts",
     "seed:demo:clean": "node --conditions=react-server --import tsx scripts/seed-demo.ts clean",
     "db:check": "tsx scripts/db-check.ts",

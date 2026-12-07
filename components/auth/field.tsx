@@ -9,6 +9,7 @@ interface FieldProps extends Omit<ComponentProps<typeof Input>, "id"> {
   label: string;
   error?: string;
   wrapperClassName?: string;
+  labelClassName?: string;
 }
 
 export function Field({
@@ -17,6 +18,7 @@ export function Field({
   error,
   className,
   wrapperClassName,
+  labelClassName,
   ...inputProps
 }: FieldProps) {
   const errorId = `${id}-error`;
@@ -25,7 +27,10 @@ export function Field({
     <div className={cn("space-y-2", wrapperClassName)}>
       <Label
         htmlFor={id}
-        className="font-sans text-sm font-semibold text-foreground"
+        className={cn(
+          "font-sans text-sm font-semibold text-foreground",
+          labelClassName,
+        )}
       >
         {label}
       </Label>

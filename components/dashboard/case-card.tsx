@@ -67,11 +67,7 @@ export function CaseCard({
             <AppButton
               asChild
               size="compact"
-              variant={
-                draft || item.status === "OPEN" || item.status === "CLOSED"
-                  ? "ghost"
-                  : "dark"
-              }
+              variant={status.buttonVariant}
               aria-label={`${status.buttonLabel.replace(/\s*→$/, "")}: ${title}`}
               className="h-[38px] px-4 text-xs"
             >

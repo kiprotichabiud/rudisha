@@ -24,11 +24,18 @@ export interface DashboardReport {
   area?: { name: string } | null;
 }
 
+export interface DashboardVerificationContext {
+  attemptsUsed: number;
+  pendingAttempt: boolean;
+}
+
 export interface DashboardMatchContext {
   id: string;
+  verification?: DashboardVerificationContext | null;
 }
 
 export type DashboardChipVariant = "neutral" | "success" | "highlight" | "dark";
+export type DashboardButtonVariant = "ghost" | "dark";
 
 export interface CaseStatus {
   hidden: boolean;
@@ -37,6 +44,7 @@ export interface CaseStatus {
   chip: string;
   variant: DashboardChipVariant;
   buttonLabel: string | null;
+  buttonVariant: DashboardButtonVariant;
   href: string | null;
 }
 
@@ -109,6 +117,7 @@ export function caseStatus(
         chip: "DRAFT",
         variant: "neutral",
         buttonLabel: "Continue",
+        buttonVariant: "ghost",
         href: `/reports/${report.id}/edit`,
       };
     case "OPEN":
@@ -119,6 +128,7 @@ export function caseStatus(
         chip: report.type === "LOST" ? "WATCHING" : "LISTED",
         variant: "neutral",
         buttonLabel: "View report",
+        buttonVariant: "ghost",
         href: `/reports/${report.id}`,
       };
     case "MATCHED":
@@ -129,19 +139,48 @@ export function caseStatus(
         chip: "SUGGESTED",
         variant: "highlight",
         buttonLabel: "Review match →",
+        buttonVariant: "dark",
         href: match ? `/matches/${match.id}` : null,
       };
-    case "VERIFYING":
+    case "VERIFYING": {
+      if (report.type === "FOUND") {
+        return {
+          hidden: false,
+          stage: 4,
+          stageName: "VERIFICATION",
+          chip: "VERIFYING",
+          variant: "highlight",
+          buttonLabel: "Review answers →",
+          buttonVariant: "dark",
+          href: match ? `/matches/${match.id}/verify` : null,
+        };
+      }
+
+      const verification = match?.verification ?? null;
+      if (verification?.pendingAttempt) {
+        return {
+          hidden: false,
+          stage: 4,
+          stageName: "VERIFICATION",
+          chip: "WAITING",
+          variant: "neutral",
+          buttonLabel: "View status",
+          buttonVariant: "ghost",
+          href: match ? `/matches/${match.id}/verify` : null,
+        };
+      }
+
       return {
         hidden: false,
         stage: 4,
         stageName: "VERIFICATION",
         chip: "VERIFYING",
         variant: "highlight",
-        buttonLabel:
-          report.type === "FOUND" ? "Review answers →" : "Continue →",
+        buttonLabel: "Continue →",
+        buttonVariant: "dark",
         href: match ? `/matches/${match.id}/verify` : null,
       };
+    }
     case "HANDOVER":
       return {
         hidden: false,
@@ -150,6 +189,7 @@ export function caseStatus(
         chip: "HANDOVER",
         variant: "dark",
         buttonLabel: report.type === "FOUND" ? "Enter code →" : "Show code →",
+        buttonVariant: "dark",
         href: match ? `/matches/${match.id}/handover` : null,
       };
     case "CLOSED":
@@ -160,6 +200,7 @@ export function caseStatus(
         chip: "RETURNED",
         variant: "success",
         buttonLabel: "View summary",
+        buttonVariant: "ghost",
         href: match ? `/matches/${match.id}/closed` : null,
       };
     case "CANCELLED":
@@ -171,6 +212,7 @@ export function caseStatus(
         chip: "",
         variant: "neutral",
         buttonLabel: null,
+        buttonVariant: "dark",
         href: null,
       };
   }
@@ -215,11 +257,35 @@ export interface DashboardMatchActivity {
   ownerSeenAt: Date | null;
 }
 
-export interface DashboardClaimActivity {
+export type DashboardVerificationNotificationType =
+  | "VERIFICATION_REQUESTED"
+  | "ANSWERS_SUBMITTED"
+  | "ANSWERS_APPROVED"
+  | "ANSWERS_REJECTED";
+
+export interface DashboardVerificationActivity {
   id: string;
-  foundTitle: string;
+  type: DashboardVerificationNotificationType;
+  /** Finder notifications carry the found title; owner notifications the lost title. */
+  itemTitle: string;
   createdAt: Date;
   readAt: Date | null;
+}
+
+export function verificationActivityText(
+  type: DashboardVerificationNotificationType,
+  itemTitle: string,
+): string {
+  switch (type) {
+    case "VERIFICATION_REQUESTED":
+      return `An owner has claimed ${itemTitle}.`;
+    case "ANSWERS_SUBMITTED":
+      return `An owner answered your questions for ${itemTitle}. Review them now.`;
+    case "ANSWERS_APPROVED":
+      return `Approved! ${itemTitle} is ready for handover.`;
+    case "ANSWERS_REJECTED":
+      return `Your answers for ${itemTitle} weren't a match.`;
+  }
 }
 
 function sameNairobiDay(first: Date, second: Date): boolean {
@@ -258,7 +324,7 @@ export function activityFromReports(
   >[],
   now: Date,
   matches: readonly DashboardMatchActivity[] = [],
-  claims: readonly DashboardClaimActivity[] = [],
+  verifications: readonly DashboardVerificationActivity[] = [],
 ): DashboardActivity[] {
   const recentBoundary = now.getTime() - 24 * 60 * 60 * 1000;
 
@@ -292,17 +358,17 @@ export function activityFromReports(
       isNew: match.ownerSeenAt === null,
     }));
 
-  const claimActivities = claims
-    .filter((claim) => claim.foundTitle.trim())
-    .map((claim) => ({
-      id: `claim:${claim.id}`,
-      occurredAt: claim.createdAt,
-      timeLabel: activityTimeLabel(claim.createdAt, now),
-      text: `An owner has claimed ${claim.foundTitle.trim()}.`,
-      isNew: claim.readAt === null,
+  const verificationActivities = verifications
+    .filter((item) => item.itemTitle.trim())
+    .map((item) => ({
+      id: `verification:${item.id}`,
+      occurredAt: item.createdAt,
+      timeLabel: activityTimeLabel(item.createdAt, now),
+      text: verificationActivityText(item.type, item.itemTitle.trim()),
+      isNew: item.readAt === null,
     }));
 
-  return [...reportActivities, ...matchActivities, ...claimActivities]
+  return [...reportActivities, ...matchActivities, ...verificationActivities]
     .sort(
       (first, second) =>
         second.occurredAt.getTime() - first.occurredAt.getTime(),
