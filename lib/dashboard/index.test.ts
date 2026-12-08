@@ -134,7 +134,7 @@ describe("caseStatus", () => {
       "VERIFYING",
       "highlight",
       "Review answers →",
-      "/matches/match-1/verify",
+      "/matches/match-1/review",
       false,
     ],
     [

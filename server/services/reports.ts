@@ -66,8 +66,10 @@ async function enforceSubmissionLimit(
   type: "LOST" | "FOUND",
   now: Date,
 ) {
+  // pg_advisory_xact_lock returns void, which the Prisma adapter cannot
+  // deserialize (P2010). The text cast gives it a readable column.
   await tx.$queryRaw`
-    SELECT pg_advisory_xact_lock(hashtext(${userId}), hashtext(${type}))
+    SELECT pg_advisory_xact_lock(hashtext(${userId}), hashtext(${type}))::text AS locked
   `;
 
   const submittedSince = new Date(now.getTime() - REPORT_SUBMISSION_WINDOW_MS);

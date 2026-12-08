@@ -173,3 +173,34 @@ export function reviewOutcome({
 }
 
 export const reviewNoteSchema = z.string().trim().max(200).optional();
+
+export type FinderReviewScreenState =
+  "waiting" | "review" | "rejected" | "approved" | "exhausted" | "notFound";
+
+// What the finder sees on the review page, computed from the match status and
+// the attempts so far. Expected answers are needed only in the "review" state.
+export function finderReviewScreenState(
+  match: { status: VerificationMatchStatus } | null,
+  attempts: readonly VerificationAttemptSummary[],
+): FinderReviewScreenState {
+  if (!match) return "notFound";
+
+  const latestAttempt = attempts.reduce<VerificationAttemptSummary | null>(
+    (latest, attempt) =>
+      !latest || attempt.attemptNo > latest.attemptNo ? attempt : latest,
+    null,
+  );
+
+  switch (match.status) {
+    case "VERIFYING":
+      if (latestAttempt?.status === "PENDING") return "review";
+      if (latestAttempt?.status === "REJECTED") return "rejected";
+      return "waiting";
+    case "VERIFIED":
+      return "approved";
+    case "REJECTED":
+      return "exhausted";
+    default:
+      return "notFound";
+  }
+}

@@ -11,11 +11,13 @@ import { z } from "zod";
 
 import {
   answersSchema,
+  attemptsLeft,
+  finderReviewScreenState,
   reviewNoteSchema,
   reviewOutcome,
   verificationScreenState,
 } from "@/lib/verification";
-import { encryptAnswer } from "@/lib/crypto/answers";
+import { decryptAnswer, encryptAnswer } from "@/lib/crypto/answers";
 import { prisma } from "@/server/db/client";
 
 export class NotFound extends Error {
@@ -352,4 +354,102 @@ export async function reviewAttempt(
       reviewNote: parsedNote.data ?? null,
     };
   });
+}
+
+const finderReviewSelect = {
+  id: true,
+  reference: true,
+  status: true,
+  foundReport: {
+    select: {
+      reporterId: true,
+      title: true,
+      category: { select: { name: true } },
+      verificationQuestions: {
+        orderBy: { position: "asc" },
+        select: {
+          id: true,
+          position: true,
+          prompt: true,
+          expectedAnswerEnc: true,
+        },
+      },
+    },
+  },
+  verificationAttempts: {
+    orderBy: { attemptNo: "asc" },
+    select: {
+      id: true,
+      attemptNo: true,
+      status: true,
+      submittedAt: true,
+      reviewNote: true,
+    },
+  },
+} satisfies Prisma.MatchSelect;
+
+// Finder-only read. Owner answers and expected answers are decrypted only
+// while the latest attempt is pending, the one state that needs them.
+export async function getReviewForFinder(userId: string, matchId: string) {
+  const match = await prisma.match.findFirst({
+    where: { id: matchId, foundReport: { reporterId: userId } },
+    select: finderReviewSelect,
+  });
+  if (!match) throw new NotFound();
+
+  const attempts = match.verificationAttempts;
+  const latest = attempts.at(-1) ?? null;
+  const screenState = finderReviewScreenState(
+    { status: match.status },
+    attempts.map(({ attemptNo, status }) => ({ attemptNo, status })),
+  );
+  const pending = screenState === "review" && latest ? latest : null;
+
+  const ownerAnswers = pending
+    ? await prisma.verificationAnswer.findMany({
+        where: { attemptId: pending.id },
+        select: { questionId: true, answerEnc: true },
+      })
+    : [];
+  const ownerAnswerByQuestion = new Map(
+    ownerAnswers.map((answer) => [answer.questionId, answer.answerEnc]),
+  );
+
+  return {
+    id: match.id,
+    reference: match.reference,
+    status: match.status,
+    screenState,
+    foundReport: {
+      title: match.foundReport.title,
+      categoryName: match.foundReport.category?.name ?? null,
+    },
+    questions: match.foundReport.verificationQuestions.map((question) => {
+      const ownerEnc = pending
+        ? ownerAnswerByQuestion.get(question.id)
+        : undefined;
+      return {
+        id: question.id,
+        position: question.position,
+        prompt: question.prompt,
+        ownerAnswer: ownerEnc ? decryptAnswer(ownerEnc) : null,
+        expectedAnswer: pending
+          ? decryptAnswer(question.expectedAnswerEnc)
+          : null,
+      };
+    }),
+    attempts: {
+      used: attempts.length,
+      left: attemptsLeft(attempts.length),
+    },
+    latestAttempt: latest
+      ? {
+          id: latest.id,
+          attemptNo: latest.attemptNo,
+          status: latest.status,
+          submittedAt: latest.submittedAt,
+          reviewNote: latest.reviewNote,
+        }
+      : null,
+  };
 }

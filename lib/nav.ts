@@ -9,6 +9,6 @@ export const HANDOVER_ENABLED = false;
 
 export const appNavItems: AppNavItem[] = [
   { label: "Dashboard", href: "/dashboard", enabled: true },
-  { label: "My reports", href: "/reports", enabled: false },
+  { label: "My reports", href: "/reports", enabled: true },
   { label: "Matches", href: "/matches", enabled: true },
 ];

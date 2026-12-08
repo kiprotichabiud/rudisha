@@ -1,4 +1,8 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 
 import { FoundReportWizard } from "@/components/reports/found-report-wizard";
 import { LostReportWizard } from "@/components/reports/lost-report-wizard";
@@ -34,13 +38,35 @@ async function loadOwnDraft(userId: string, reportId: string) {
   }
 }
 
-export default async function EditReportPage({
+export default function EditReportPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ step?: string | string[] }>;
 }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-[60vh] items-center justify-center">
+          <LoadingSpinner label="Loading report" />
+        </main>
+      }
+    >
+      <EditReportContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function EditReportContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ step?: string | string[] }>;
+}) {
+  // Request-time work must happen before reading the Clerk user (prerender rule).
+  await connection();
   const [{ id }, query, user] = await Promise.all([
     params,
     searchParams,

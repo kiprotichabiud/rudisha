@@ -124,6 +124,27 @@ export async function listPhotos(userId: string, reportId: string) {
 
 export const listOwnDraftPhotos = listPhotos;
 
+// Owner-only metadata for any report status (spec 10b). Bytes are still read
+// only through getPhotoBytes.
+export async function listOwnReportPhotos(userId: string, reportId: string) {
+  const report = await prisma.report.findFirst({
+    where: { id: reportId, reporterId: userId },
+    select: { id: true },
+  });
+  if (!report) throw new NotFound();
+  return prisma.reportPhoto.findMany({
+    where: { reportId },
+    orderBy: { position: "asc" },
+    select: {
+      id: true,
+      reportId: true,
+      contentType: true,
+      sizeBytes: true,
+      position: true,
+    },
+  });
+}
+
 export async function getPhotoBytes(userId: string, photoId: string) {
   const photo = await prisma.reportPhoto.findUnique({
     where: { id: photoId },

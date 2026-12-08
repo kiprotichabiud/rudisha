@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
@@ -25,6 +26,7 @@ export default function OnboardingPage() {
 }
 
 async function OnboardingContent() {
+  await connection();
   await auth.protect();
   const user = await currentUser();
 

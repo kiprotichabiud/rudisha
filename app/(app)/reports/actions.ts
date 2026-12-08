@@ -63,6 +63,13 @@ function toActionError<T>(error: unknown): ActionResult<T> {
       issues: error.issues,
     };
   }
+  // Log only the error class and Prisma code: never report content or messages.
+  const detail = error as { name?: unknown; code?: unknown };
+  console.error(
+    "[reports] unexpected save error:",
+    typeof detail.name === "string" ? detail.name : "unknown",
+    typeof detail.code === "string" ? detail.code : "",
+  );
   return {
     ok: false,
     code: "error",

@@ -152,7 +152,7 @@ export function caseStatus(
           variant: "highlight",
           buttonLabel: "Review answers →",
           buttonVariant: "dark",
-          href: match ? `/matches/${match.id}/verify` : null,
+          href: match ? `/matches/${match.id}/review` : null,
         };
       }
 

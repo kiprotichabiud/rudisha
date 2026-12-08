@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
@@ -26,6 +27,7 @@ async function MatchContent({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<ReactNode> {
+  await connection();
   const { userId } = await auth();
   if (!userId) notFound();
 

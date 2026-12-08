@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
@@ -17,6 +18,7 @@ export default function ProtectedAppLayout({
 }
 
 async function OnboardingGate({ children }: { children: ReactNode }) {
+  await connection();
   await auth.protect();
   const user = await currentUser();
 

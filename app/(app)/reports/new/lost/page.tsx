@@ -1,4 +1,8 @@
 import { currentUser } from "@clerk/nextjs/server";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { LoadingSpinner } from "@/components/brand/loading-spinner";
 
 import { LostReportWizard } from "@/components/reports/lost-report-wizard";
 import {
@@ -6,7 +10,22 @@ import {
   listLostReportAreas,
 } from "@/server/services/reports";
 
-export default async function NewLostReportPage() {
+export default function NewLostReportPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-[60vh] items-center justify-center">
+          <LoadingSpinner label="Loading report" />
+        </main>
+      }
+    >
+      <NewLostReportPageContent />
+    </Suspense>
+  );
+}
+
+async function NewLostReportPageContent() {
+  await connection();
   const [categories, areas, user] = await Promise.all([
     listActiveLostCategories(),
     listLostReportAreas(),
