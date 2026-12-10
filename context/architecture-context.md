@@ -77,7 +77,7 @@ The dashboard's owner-scoped queries use the owner's lost-report title and only 
 
 ## Security
 - **Private fields** (description, brand, colour, marks, exact place, coordinates, photos) go only to the report owner, or to a party of a match that is `VERIFIED` or later.
-- **Handover code:** 6 digits, generated server-side, only a hash stored, expires (default 24 h, to confirm), locks after 5 wrong entries. The owner sees the plaintext while the handover is `PENDING`; the finder never does.
+- **Handover code:** 6 digits, generated server-side and encrypted at rest with the existing AES-256-GCM application key, expires after 24 h, locks after 5 wrong entries. The owner sees the plaintext only while the handover is `PENDING` and the code is usable; the finder never receives it.
 - **Answers:** encrypted at application level with a key from environment config. Only the two parties can read them.
 - Rate-limit answer submissions, code entry and messages. Clerk covers sign-in limits.
 - Never log codes, answers, photo URLs, tokens or keys.
@@ -91,6 +91,6 @@ The dashboard's owner-scoped queries use the owner's lost-report title and only 
 3. Authentication comes only from Clerk; authorization (owner of report, party of match) is checked in services at every mutation.
 4. Status changes happen only in services, which check the current status first and use a transaction for multi-row changes.
 5. Public and private data have separate types and queries. A public query can never return a private column.
-6. Codes are hashed, answers encrypted, neither logged or sent to the wrong party.
+6. Handover codes and verification answers are encrypted, neither logged or sent to the wrong party.
 7. Client components only where browser interactivity needs them.
 8. No help-desk, partner or staff concept exists in code.

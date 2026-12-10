@@ -99,7 +99,7 @@ describe("Postgres report photos", () => {
     );
     tx.reportPhoto.findUnique.mockResolvedValue({
       id: "photo",
-      report: { reporterId: ownerId, type: "LOST" },
+      report: { reporterId: ownerId, type: "LOST", foundMatches: [] },
     });
     tx.reportPhotoData.findUnique.mockResolvedValue({
       bytes: Buffer.from(validJpeg),
@@ -109,6 +109,60 @@ describe("Postgres report photos", () => {
       where: { photoId: "photo" },
       select: { bytes: true },
     });
+  });
+
+  it("allows a verified lost-report owner to read the found report photo", async () => {
+    tx.reportPhoto.findUnique.mockResolvedValue({
+      id: "photo",
+      report: {
+        reporterId: "finder",
+        type: "FOUND",
+        foundMatches: [{ id: "verified-match" }],
+      },
+    });
+    tx.reportPhotoData.findUnique.mockResolvedValue({
+      bytes: Buffer.from(validJpeg),
+    });
+
+    await expect(getPhotoBytes("verified-owner", "photo")).resolves.toEqual({
+      bytes: Buffer.from(validJpeg),
+      contentType: "image/jpeg",
+    });
+    expect(tx.reportPhoto.findUnique).toHaveBeenCalledWith({
+      where: { id: "photo" },
+      select: {
+        id: true,
+        report: {
+          select: {
+            reporterId: true,
+            type: true,
+            foundMatches: {
+              where: {
+                status: { in: ["VERIFIED", "CLOSED"] },
+                lostReport: { reporterId: "verified-owner" },
+              },
+              take: 1,
+              select: { id: true },
+            },
+          },
+        },
+      },
+    });
+  });
+
+  it.each([
+    ["suggested match owner", "owner-a"],
+    ["unrelated finder", "someone-else"],
+  ])("denies photo access to %s", async (_case, userId) => {
+    tx.reportPhoto.findUnique.mockResolvedValue({
+      id: "photo",
+      report: { reporterId: "finder", type: "FOUND", foundMatches: [] },
+    });
+
+    await expect(getPhotoBytes(userId, "photo")).rejects.toBeInstanceOf(
+      Forbidden,
+    );
+    expect(tx.reportPhotoData.findUnique).not.toHaveBeenCalled();
   });
 
   it("supports private photos on found drafts", async () => {

@@ -5,7 +5,8 @@ export interface AppNavItem {
 }
 
 export const VERIFY_ENABLED = true;
-export const HANDOVER_ENABLED = false;
+export const HANDOVER_ENABLED = true;
+export const CLOSURE_ENABLED = false;
 
 export const appNavItems: AppNavItem[] = [
   { label: "Dashboard", href: "/dashboard", enabled: true },

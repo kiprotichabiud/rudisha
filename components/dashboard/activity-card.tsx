@@ -1,4 +1,5 @@
 import type { DashboardActivity } from "@/lib/dashboard";
+import Link from "next/link";
 
 export function ActivityCard({ items }: { items: DashboardActivity[] }) {
   return (
@@ -35,7 +36,16 @@ export function ActivityCard({ items }: { items: DashboardActivity[] }) {
                 {item.timeLabel}
               </time>
               <p className="col-start-2 text-[15px] leading-[1.45] text-foreground">
-                {item.text}
+                {item.href ? (
+                  <Link
+                    className="rounded-sm underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    href={item.href}
+                  >
+                    {item.text}
+                  </Link>
+                ) : (
+                  item.text
+                )}
               </p>
             </li>
           ))}

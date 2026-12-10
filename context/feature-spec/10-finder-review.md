@@ -1,6 +1,6 @@
 # 10 · Finder review: approving or rejecting the owner's answers
 
-**Status:** Approved 2026-12-07 with decisions D1–D5 as recommended (see "Decisions"). Build only after spec 09 is signed off. No feature code yet.
+**Status:** Approved 2026-12-07 with decisions D1–D5 as recommended. Implementation continued on 2026-12-10 at user direction; Spec 09 browser checks remain outstanding.
 **Phase:** 6 · Verification
 **Figma frame:** none. The design context lists the finder's review-answers screen under "Design gaps". Build from the rules and the design system, or design the frame first (open decision D1).
 **Depends on:** spec 09 done and signed off (`reviewAttempt`, `VerificationAttempt`, `ANSWERS_SUBMITTED` notification), spec 05 (`lib/crypto/answers.ts`), spec 08 (claimed match, `VERIFYING`).

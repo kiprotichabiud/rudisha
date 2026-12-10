@@ -14,6 +14,35 @@ export function MatchAlert({
 }) {
   if (!alert) return null;
 
+  if (alert.kind === "handover") {
+    const owner = alert.view === "owner";
+
+    return (
+      <section className="mt-8 flex flex-col gap-6 rounded-panel bg-foreground p-6 text-background sm:flex-row sm:items-center sm:gap-7 sm:p-8">
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[10px] tracking-[0.1em] text-primary uppercase">
+            Action needed · {savedTimeLabel(now)}
+          </p>
+          <h2 className="mt-2 font-display text-3xl leading-[1.05] text-background sm:text-[36px]">
+            {owner
+              ? "Your match is verified. Time to arrange the handover."
+              : "You approved the owner. Time to hand the item back."}
+          </h2>
+        </div>
+        <AppButton
+          asChild
+          size="compact"
+          arrow
+          className="self-start sm:self-center"
+        >
+          <Link href={`/matches/${alert.matchId}/handover`}>
+            {owner ? "Show code" : "Enter code"}
+          </Link>
+        </AppButton>
+      </section>
+    );
+  }
+
   return (
     <section className="mt-8 flex flex-col gap-6 rounded-panel bg-foreground p-6 text-background sm:flex-row sm:items-center sm:gap-7 sm:p-8">
       <MatchScoreRing score={alert.score} size={92} />

@@ -63,7 +63,7 @@ export function CaseCard({
       <div className="col-span-2 flex flex-col items-start gap-2 pl-0 md:col-span-1 md:items-end md:pl-2">
         <Chip variant={status.variant}>{status.chip}</Chip>
         {status.buttonLabel &&
-          (status.href ? (
+          (status.href && !status.buttonDisabled ? (
             <AppButton
               asChild
               size="compact"
@@ -76,8 +76,9 @@ export function CaseCard({
           ) : (
             <AppButton
               size="compact"
-              variant="dark"
+              variant={status.buttonVariant}
               disabled
+              title={status.buttonDisabled ? "Coming soon" : undefined}
               aria-label={`${status.buttonLabel.replace(/\s*→$/, "")}: ${title}`}
               className="h-[38px] px-4 text-xs"
             >

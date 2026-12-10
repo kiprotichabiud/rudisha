@@ -1,3 +1,5 @@
+import { CLOSURE_ENABLED } from "@/lib/nav";
+
 const NAIROBI_TIME_ZONE = "Africa/Nairobi";
 
 export type DashboardReportType = "LOST" | "FOUND";
@@ -46,6 +48,7 @@ export interface CaseStatus {
   buttonLabel: string | null;
   buttonVariant: DashboardButtonVariant;
   href: string | null;
+  buttonDisabled?: boolean;
 }
 
 function dateParts(date: Date, options: Intl.DateTimeFormatOptions) {
@@ -202,6 +205,7 @@ export function caseStatus(
         buttonLabel: "View summary",
         buttonVariant: "ghost",
         href: match ? `/matches/${match.id}/closed` : null,
+        buttonDisabled: !CLOSURE_ENABLED,
       };
     case "CANCELLED":
     case "EXPIRED":
@@ -247,6 +251,7 @@ export interface DashboardActivity {
   timeLabel: string;
   text: string;
   isNew: boolean;
+  href?: string;
 }
 
 export interface DashboardMatchActivity {
@@ -257,23 +262,25 @@ export interface DashboardMatchActivity {
   ownerSeenAt: Date | null;
 }
 
-export type DashboardVerificationNotificationType =
+export type DashboardActivityNotificationType =
   | "VERIFICATION_REQUESTED"
   | "ANSWERS_SUBMITTED"
   | "ANSWERS_APPROVED"
-  | "ANSWERS_REJECTED";
+  | "ANSWERS_REJECTED"
+  | "HANDOVER_COMPLETED";
 
-export interface DashboardVerificationActivity {
+export interface DashboardNotificationActivity {
   id: string;
-  type: DashboardVerificationNotificationType;
+  type: DashboardActivityNotificationType;
+  matchId: string | null;
   /** Finder notifications carry the found title; owner notifications the lost title. */
   itemTitle: string;
   createdAt: Date;
   readAt: Date | null;
 }
 
-export function verificationActivityText(
-  type: DashboardVerificationNotificationType,
+export function dashboardNotificationText(
+  type: DashboardActivityNotificationType,
   itemTitle: string,
 ): string {
   switch (type) {
@@ -285,6 +292,8 @@ export function verificationActivityText(
       return `Approved! ${itemTitle} is ready for handover.`;
     case "ANSWERS_REJECTED":
       return `Your answers for ${itemTitle} weren't a match.`;
+    case "HANDOVER_COMPLETED":
+      return `Handover complete for ${itemTitle}.`;
   }
 }
 
@@ -324,7 +333,7 @@ export function activityFromReports(
   >[],
   now: Date,
   matches: readonly DashboardMatchActivity[] = [],
-  verifications: readonly DashboardVerificationActivity[] = [],
+  notifications: readonly DashboardNotificationActivity[] = [],
 ): DashboardActivity[] {
   const recentBoundary = now.getTime() - 24 * 60 * 60 * 1000;
 
@@ -358,17 +367,20 @@ export function activityFromReports(
       isNew: match.ownerSeenAt === null,
     }));
 
-  const verificationActivities = verifications
+  const notificationActivities = notifications
     .filter((item) => item.itemTitle.trim())
     .map((item) => ({
       id: `verification:${item.id}`,
       occurredAt: item.createdAt,
       timeLabel: activityTimeLabel(item.createdAt, now),
-      text: verificationActivityText(item.type, item.itemTitle.trim()),
+      text: dashboardNotificationText(item.type, item.itemTitle.trim()),
       isNew: item.readAt === null,
+      ...(item.type === "ANSWERS_SUBMITTED" && item.matchId
+        ? { href: `/matches/${item.matchId}/review` }
+        : {}),
     }));
 
-  return [...reportActivities, ...matchActivities, ...verificationActivities]
+  return [...reportActivities, ...matchActivities, ...notificationActivities]
     .sort(
       (first, second) =>
         second.occurredAt.getTime() - first.occurredAt.getTime(),

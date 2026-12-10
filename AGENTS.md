@@ -26,7 +26,7 @@ Rudisha is a lost-and-found web app for Nairobi. Owners report lost items, finde
 - UI is Tailwind + shadcn/ui. Never edit `components/ui/*`, the generated Prisma client, or Clerk's own components.
 - No help desks, partner or staff roles anywhere in code.
 - Private report fields never appear in any public or unverified response.
-- Handover codes are hashed. Verification answers are encrypted (not hashed). Never log either.
+- Handover codes and verification answers are encrypted with the application AES-256-GCM key. Never log either.
 - No new dependency without saying why and getting approval.
 - Never commit secrets. `.env.local` is never committed; `.env.example` lists names only.
 

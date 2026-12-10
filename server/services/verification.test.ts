@@ -1,35 +1,40 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { prismaMock, txMock, encryptAnswerMock } = vi.hoisted(() => {
-  const tx = {
-    match: {
-      findFirst: vi.fn(),
-      updateMany: vi.fn(),
-      count: vi.fn(),
-    },
-    verificationAttempt: {
-      create: vi.fn(),
-      findFirst: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    verificationAnswer: { createMany: vi.fn() },
-    report: { updateMany: vi.fn() },
-    notification: { create: vi.fn() },
-  };
+const { prismaMock, txMock, encryptAnswerMock, createHandoverMock } =
+  vi.hoisted(() => {
+    const tx = {
+      match: {
+        findFirst: vi.fn(),
+        updateMany: vi.fn(),
+        count: vi.fn(),
+      },
+      verificationAttempt: {
+        create: vi.fn(),
+        findFirst: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      verificationAnswer: { createMany: vi.fn() },
+      report: { updateMany: vi.fn() },
+      notification: { create: vi.fn() },
+    };
 
-  return {
-    txMock: tx,
-    prismaMock: {
-      $transaction: vi.fn(),
-      match: { findFirst: vi.fn() },
-    },
-    encryptAnswerMock: vi.fn(),
-  };
-});
+    return {
+      txMock: tx,
+      prismaMock: {
+        $transaction: vi.fn(),
+        match: { findFirst: vi.fn() },
+      },
+      encryptAnswerMock: vi.fn(),
+      createHandoverMock: vi.fn(),
+    };
+  });
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db/client", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/crypto/answers", () => ({ encryptAnswer: encryptAnswerMock }));
+vi.mock("@/server/services/handover", () => ({
+  createHandover: createHandoverMock,
+}));
 
 import {
   getVerificationForOwner,
@@ -416,6 +421,11 @@ describe("reviewAttempt", () => {
         data: { status: "HANDOVER" },
       }),
     );
+    expect(createHandoverMock).toHaveBeenCalledWith(
+      txMock,
+      ids.match,
+      expect.any(Date),
+    );
     expect(txMock.report.updateMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
@@ -435,6 +445,19 @@ describe("reviewAttempt", () => {
       reviewNote: "Looks right",
     });
     expect(prismaMock.$transaction).toHaveBeenCalledOnce();
+  });
+
+  it("rolls back approval if creating the handover fails", async () => {
+    const failure = new Error("handover insert failed");
+    createHandoverMock.mockRejectedValueOnce(failure);
+
+    await expect(
+      reviewAttempt(ids.finder, ids.attempt, "approve"),
+    ).rejects.toBe(failure);
+
+    expect(prismaMock.$transaction).toHaveBeenCalledOnce();
+    expect(createHandoverMock).toHaveBeenCalledOnce();
+    expect(txMock.notification.create).not.toHaveBeenCalled();
   });
 
   it.each([1, 2])(

@@ -62,15 +62,20 @@ describe("getDashboardData", () => {
         category: { select: { name: true, slug: true } },
         lostMatches: {
           where: {
-            status: "SUGGESTED",
-            expiresAt: { gt: expect.any(Date) },
+            OR: [
+              {
+                status: "SUGGESTED",
+                expiresAt: { gt: expect.any(Date) },
+              },
+              { status: { in: ["VERIFIED", "CLOSED"] } },
+            ],
           },
           orderBy: { suggestedAt: "desc" },
           take: 1,
           select: { id: true },
         },
         foundMatches: {
-          where: { status: "VERIFYING" },
+          where: { status: { in: ["VERIFYING", "VERIFIED", "CLOSED"] } },
           orderBy: { claimedAt: "desc" },
           take: 1,
           select: { id: true },
@@ -163,6 +168,7 @@ describe("getDashboardData", () => {
 
     expect(data.cases[0]?.match).toEqual({ id: "match-1" });
     expect(data.alert).toEqual({
+      kind: "suggestedMatch",
       matchId: "match-1",
       view: "owner",
       score: 71,
@@ -202,6 +208,142 @@ describe("getDashboardData", () => {
     });
   });
 
+  it.each([
+    ["LOST", "owner"],
+    ["FOUND", "finder"],
+  ] as const)("shows the %s party a handover alert", async (type, view) => {
+    report.findMany.mockResolvedValue([
+      {
+        ...baseReport,
+        id: `${type.toLowerCase()}-handover`,
+        type,
+        status: "HANDOVER",
+        title: "My item",
+        lostMatches: type === "LOST" ? [{ id: "handover-match" }] : [],
+        foundMatches: type === "FOUND" ? [{ id: "handover-match" }] : [],
+      },
+    ]);
+
+    const data = await getDashboardData(userId);
+
+    expect(data.cases[0]).toMatchObject({
+      status: "HANDOVER",
+      match: { id: "handover-match" },
+    });
+    expect(data.alert).toEqual({
+      kind: "handover",
+      matchId: "handover-match",
+      view,
+    });
+  });
+
+  it("keeps completed owner and finder reports linked to their closed matches", async () => {
+    report.findMany.mockResolvedValue([
+      {
+        ...baseReport,
+        id: "lost-closed",
+        type: "LOST",
+        status: "CLOSED",
+        title: "Lost phone",
+        lostMatches: [{ id: "closed-match" }],
+      },
+      {
+        ...baseReport,
+        id: "found-closed",
+        type: "FOUND",
+        status: "CLOSED",
+        title: "Found phone",
+        foundMatches: [{ id: "closed-match" }],
+      },
+    ]);
+
+    const data = await getDashboardData(userId);
+
+    expect(
+      data.cases.map(({ id, status, match }) => ({ id, status, match })),
+    ).toEqual([
+      {
+        id: "lost-closed",
+        status: "CLOSED",
+        match: { id: "closed-match" },
+      },
+      {
+        id: "found-closed",
+        status: "CLOSED",
+        match: { id: "closed-match" },
+      },
+    ]);
+    expect(data.cases.every((item) => item.status === "CLOSED")).toBe(true);
+  });
+
+  it("keeps the suggested-match alert ahead of the handover alert", async () => {
+    report.findMany.mockResolvedValue([
+      {
+        ...baseReport,
+        status: "HANDOVER",
+        title: "Black phone",
+        lostMatches: [{ id: "handover-match" }],
+      },
+    ]);
+    match.findMany.mockImplementation(async ({ where }) =>
+      where.status === "SUGGESTED"
+        ? [
+            {
+              id: "suggested-match",
+              score: 71,
+              suggestedAt: new Date("2026-12-03T08:00:00.000Z"),
+              ownerSeenAt: null,
+              lostReport: { title: "Black phone" },
+              foundReport: {
+                occurredOn: new Date("2026-12-02T00:00:00.000Z"),
+                area: { name: "Westlands" },
+              },
+            },
+          ]
+        : [],
+    );
+
+    const data = await getDashboardData(userId);
+
+    expect(data.alert).toMatchObject({
+      kind: "suggestedMatch",
+      matchId: "suggested-match",
+    });
+  });
+
+  it.each([
+    ["owner", "user-1", "Lost phone"],
+    ["finder", "finder-1", "Found phone"],
+  ] as const)(
+    "uses the %s party's report title for HANDOVER_COMPLETED activity",
+    async (_role, recipientId, title) => {
+      notification.findMany.mockResolvedValue([
+        {
+          id: "handover-notification",
+          matchId: "handover-match",
+          type: "HANDOVER_COMPLETED",
+          createdAt: new Date("2026-12-04T09:00:00.000Z"),
+          readAt: null,
+          match: {
+            lostReport: { title: "Lost phone", reporterId: "user-1" },
+            foundReport: { title: "Found phone", reporterId: "finder-1" },
+          },
+        },
+      ]);
+
+      const data = await getDashboardData(recipientId);
+
+      expect(data.activity[0]).toMatchObject({
+        id: "verification:handover-notification",
+        text: `Handover complete for ${title}.`,
+        isNew: true,
+      });
+      expect(notification.findMany.mock.calls[0]?.[0].where.type.in).toContain(
+        "HANDOVER_COMPLETED",
+      );
+    },
+  );
+
   it("adds the claimed match to the finder's found case and activity feed", async () => {
     const claimedAt = new Date("2026-12-04T08:00:00.000Z");
     const foundReport = {
@@ -216,8 +358,20 @@ describe("getDashboardData", () => {
     notification.findMany.mockResolvedValue([
       {
         id: "notification-1",
+        matchId: "match-claimed",
         type: "VERIFICATION_REQUESTED",
         createdAt: claimedAt,
+        readAt: null,
+        match: {
+          lostReport: { title: "Lost phone" },
+          foundReport: { title: "Black Samsung phone" },
+        },
+      },
+      {
+        id: "notification-2",
+        matchId: "match-claimed",
+        type: "ANSWERS_SUBMITTED",
+        createdAt: new Date("2026-12-04T09:00:00.000Z"),
         readAt: null,
         match: {
           lostReport: { title: "Lost phone" },
@@ -235,13 +389,17 @@ describe("getDashboardData", () => {
       match: { id: "match-claimed" },
     });
     expect(data.activity[0]).toMatchObject({
-      id: "verification:notification-1",
-      occurredAt: claimedAt,
-      text: "An owner has claimed Black Samsung phone.",
+      href: "/matches/match-claimed/review",
+      id: "verification:notification-2",
+      occurredAt: new Date("2026-12-04T09:00:00.000Z"),
+      text: "An owner answered your questions for Black Samsung phone. Review them now.",
       isNew: true,
     });
+    expect(data.activity[1]?.text).toBe(
+      "An owner has claimed Black Samsung phone.",
+    );
     expect(report.findMany.mock.calls[0]?.[0].select.foundMatches).toEqual({
-      where: { status: "VERIFYING" },
+      where: { status: { in: ["VERIFYING", "VERIFIED", "CLOSED"] } },
       orderBy: { claimedAt: "desc" },
       take: 1,
       select: { id: true },
@@ -255,6 +413,7 @@ describe("getDashboardData", () => {
             "ANSWERS_SUBMITTED",
             "ANSWERS_APPROVED",
             "ANSWERS_REJECTED",
+            "HANDOVER_COMPLETED",
           ],
         },
       },
@@ -262,13 +421,14 @@ describe("getDashboardData", () => {
       take: 20,
       select: {
         id: true,
+        matchId: true,
         type: true,
         createdAt: true,
         readAt: true,
         match: {
           select: {
-            lostReport: { select: { title: true } },
-            foundReport: { select: { title: true } },
+            lostReport: { select: { title: true, reporterId: true } },
+            foundReport: { select: { title: true, reporterId: true } },
           },
         },
       },

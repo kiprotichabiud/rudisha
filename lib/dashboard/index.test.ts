@@ -210,6 +210,17 @@ describe("caseStatus", () => {
       href: "/reports/report-1/edit",
     });
   });
+
+  it("keeps the closed-case summary unavailable until closure is enabled", () => {
+    expect(caseStatus(report("CLOSED"), match)).toMatchObject({
+      stage: 6,
+      stageName: "CLOSED",
+      chip: "RETURNED",
+      buttonLabel: "View summary",
+      href: "/matches/match-1/closed",
+      buttonDisabled: true,
+    });
+  });
 });
 
 describe("thumbnail", () => {
@@ -379,6 +390,7 @@ describe("activityFromReports", () => {
         {
           id: "notification-1",
           type: "VERIFICATION_REQUESTED",
+          matchId: null,
           itemTitle: "Black phone",
           createdAt: nairobiTime("2026-11-15", "11:50"),
           readAt: null,
@@ -405,6 +417,7 @@ describe("activityFromReports", () => {
     ],
     ["ANSWERS_APPROVED", "Approved! Black phone is ready for handover."],
     ["ANSWERS_REJECTED", "Your answers for Black phone weren't a match."],
+    ["HANDOVER_COMPLETED", "Handover complete for Black phone."],
   ] as const)("writes the %s activity text", (type, text) => {
     const [activity] = activityFromReports(
       [],
@@ -414,6 +427,7 @@ describe("activityFromReports", () => {
         {
           id: "notification-2",
           type,
+          matchId: type === "ANSWERS_SUBMITTED" ? "match-2" : null,
           itemTitle: "Black phone",
           createdAt: nairobiTime("2026-11-15", "11:50"),
           readAt: nairobiTime("2026-11-15", "11:51"),
@@ -422,6 +436,9 @@ describe("activityFromReports", () => {
     );
 
     expect(activity).toMatchObject({ text, isNew: false });
+    expect(activity?.href).toBe(
+      type === "ANSWERS_SUBMITTED" ? "/matches/match-2/review" : undefined,
+    );
   });
 });
 

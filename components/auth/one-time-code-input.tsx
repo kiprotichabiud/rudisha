@@ -6,6 +6,7 @@ interface OneTimeCodeInputProps {
   value: string;
   onChange: (value: string) => void;
   error?: boolean;
+  errorMessageId?: string;
   label?: string;
   disabled?: boolean;
 }
@@ -16,6 +17,7 @@ export function OneTimeCodeInput({
   value,
   onChange,
   error = false,
+  errorMessageId,
   label = "6-digit verification code",
   disabled = false,
 }: OneTimeCodeInputProps) {
@@ -61,7 +63,11 @@ export function OneTimeCodeInput({
   }
 
   return (
-    <fieldset className="min-w-0" aria-invalid={error}>
+    <fieldset
+      className="min-w-0"
+      aria-invalid={error}
+      aria-describedby={errorMessageId}
+    >
       <legend className="sr-only">{label}</legend>
       <div className="flex justify-center gap-2 sm:gap-3">
         {Array.from({ length: CODE_LENGTH }, (_, index) => {
@@ -77,6 +83,7 @@ export function OneTimeCodeInput({
               id={inputId}
               aria-label={`${label}, digit ${index + 1} of ${CODE_LENGTH}`}
               aria-invalid={error}
+              aria-describedby={errorMessageId}
               autoComplete="one-time-code"
               disabled={disabled}
               inputMode="numeric"

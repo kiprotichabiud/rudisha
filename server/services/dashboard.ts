@@ -14,19 +14,20 @@ import {
   sortCases,
   tabCounts as getTabCounts,
   type DashboardActivity,
+  type DashboardActivityNotificationType,
   type DashboardMatchActivity,
   type DashboardMatchContext,
+  type DashboardNotificationActivity,
   type DashboardReport,
-  type DashboardVerificationActivity,
-  type DashboardVerificationNotificationType,
 } from "@/lib/dashboard";
 import { prisma } from "@/server/db/client";
 
-const VERIFICATION_NOTIFICATION_TYPES = [
+const DASHBOARD_NOTIFICATION_TYPES = [
   NotificationType.VERIFICATION_REQUESTED,
   NotificationType.ANSWERS_SUBMITTED,
   NotificationType.ANSWERS_APPROVED,
   NotificationType.ANSWERS_REJECTED,
+  NotificationType.HANDOVER_COMPLETED,
 ] as const;
 
 function dashboardReportSelect(now: Date) {
@@ -42,13 +43,22 @@ function dashboardReportSelect(now: Date) {
     area: { select: { name: true } },
     category: { select: { name: true, slug: true } },
     lostMatches: {
-      where: { status: MatchStatus.SUGGESTED, expiresAt: { gt: now } },
+      where: {
+        OR: [
+          { status: MatchStatus.SUGGESTED, expiresAt: { gt: now } },
+          { status: { in: [MatchStatus.VERIFIED, MatchStatus.CLOSED] } },
+        ],
+      },
       orderBy: { suggestedAt: "desc" },
       take: 1,
       select: { id: true },
     },
     foundMatches: {
-      where: { status: MatchStatus.VERIFYING },
+      where: {
+        status: {
+          in: [MatchStatus.VERIFYING, MatchStatus.VERIFIED, MatchStatus.CLOSED],
+        },
+      },
       orderBy: { claimedAt: "desc" },
       take: 1,
       select: { id: true },
@@ -67,14 +77,21 @@ export interface DashboardCase extends DashboardReport {
   match: DashboardMatchContext | null;
 }
 
-export interface DashboardAlert {
-  matchId: string;
-  view: "owner" | "finder";
-  score: number;
-  itemTitle: string;
-  areaName: string;
-  foundDate: Date;
-}
+export type DashboardAlert =
+  | {
+      kind: "suggestedMatch";
+      matchId: string;
+      view: "owner";
+      score: number;
+      itemTitle: string;
+      areaName: string;
+      foundDate: Date;
+    }
+  | {
+      kind: "handover";
+      matchId: string;
+      view: "owner" | "finder";
+    };
 
 export interface DashboardData {
   cases: DashboardCase[];
@@ -172,21 +189,22 @@ type SelectedDashboardMatch = Prisma.MatchGetPayload<{
   select: typeof dashboardMatchSelect;
 }>;
 
-const dashboardVerificationNotificationSelect = {
+const dashboardNotificationSelect = {
   id: true,
+  matchId: true,
   type: true,
   createdAt: true,
   readAt: true,
   match: {
     select: {
-      lostReport: { select: { title: true } },
-      foundReport: { select: { title: true } },
+      lostReport: { select: { title: true, reporterId: true } },
+      foundReport: { select: { title: true, reporterId: true } },
     },
   },
 } satisfies Prisma.NotificationSelect;
 
-type SelectedDashboardVerificationNotification = Prisma.NotificationGetPayload<{
-  select: typeof dashboardVerificationNotificationSelect;
+type SelectedDashboardNotification = Prisma.NotificationGetPayload<{
+  select: typeof dashboardNotificationSelect;
 }>;
 
 function toDashboardMatchActivity(
@@ -203,27 +221,38 @@ function toDashboardMatchActivity(
   };
 }
 
-function isVerificationNotificationType(
+function isDashboardNotificationType(
   type: NotificationType,
-): type is DashboardVerificationNotificationType {
-  return (VERIFICATION_NOTIFICATION_TYPES as readonly string[]).includes(type);
+): type is DashboardActivityNotificationType {
+  return (DASHBOARD_NOTIFICATION_TYPES as readonly string[]).includes(type);
 }
 
-function toDashboardVerificationActivity(
-  notification: SelectedDashboardVerificationNotification,
-): DashboardVerificationActivity | null {
+function toDashboardNotificationActivity(
+  notification: SelectedDashboardNotification,
+  userId: string,
+): DashboardNotificationActivity | null {
   const type = notification.type;
-  if (!isVerificationNotificationType(type)) return null;
+  if (!isDashboardNotificationType(type)) return null;
   // Finders are told about their found item; owners about their lost item.
-  const itemTitle =
-    type === "VERIFICATION_REQUESTED" || type === "ANSWERS_SUBMITTED"
-      ? notification.match?.foundReport.title
-      : notification.match?.lostReport.title;
+  let itemTitle: string | null | undefined;
+  if (type === NotificationType.HANDOVER_COMPLETED) {
+    itemTitle =
+      notification.match?.lostReport.reporterId === userId
+        ? notification.match.lostReport.title
+        : notification.match?.foundReport.title;
+  } else {
+    itemTitle =
+      type === NotificationType.VERIFICATION_REQUESTED ||
+      type === NotificationType.ANSWERS_SUBMITTED
+        ? notification.match?.foundReport.title
+        : notification.match?.lostReport.title;
+  }
   if (!itemTitle) return null;
 
   return {
     id: notification.id,
     type,
+    matchId: notification.matchId,
     itemTitle,
     createdAt: notification.createdAt,
     readAt: notification.readAt,
@@ -243,7 +272,7 @@ export const getDashboardData = cache(
       reports,
       matches,
       claimedLostMatches,
-      verificationNotifications,
+      dashboardNotifications,
       unreadMatches,
     ] = await Promise.all([
       prisma.report.findMany({
@@ -277,11 +306,11 @@ export const getDashboardData = cache(
       prisma.notification.findMany({
         where: {
           userId,
-          type: { in: [...VERIFICATION_NOTIFICATION_TYPES] },
+          type: { in: [...DASHBOARD_NOTIFICATION_TYPES] },
         },
         orderBy: { createdAt: "desc" },
         take: 20,
-        select: dashboardVerificationNotificationSelect,
+        select: dashboardNotificationSelect,
       }),
       getUnreadMatchCount(userId),
     ]);
@@ -290,11 +319,12 @@ export const getDashboardData = cache(
       reports.map((report) => toDashboardCase(report, claimedByLostReport)),
     );
     const newest = matches[0];
-    const alert =
+    const suggestedMatchAlert =
       newest?.lostReport.title &&
       newest.foundReport.occurredOn &&
       newest.foundReport.area?.name
         ? {
+            kind: "suggestedMatch" as const,
             matchId: newest.id,
             view: "owner" as const,
             score: newest.score,
@@ -303,6 +333,21 @@ export const getDashboardData = cache(
             foundDate: newest.foundReport.occurredOn,
           }
         : null;
+    const handoverCase = cases.find(
+      (item) => item.status === ReportStatus.HANDOVER && item.match,
+    );
+    const handoverAlert = handoverCase?.match
+      ? {
+          kind: "handover" as const,
+          matchId: handoverCase.match.id,
+          view:
+            handoverCase.type === "LOST"
+              ? ("owner" as const)
+              : ("finder" as const),
+        }
+      : null;
+    // Keep the existing suggested-match alert ahead of a handover alert.
+    const alert = suggestedMatchAlert ?? handoverAlert;
 
     return {
       cases,
@@ -314,8 +359,11 @@ export const getDashboardData = cache(
           const activity = toDashboardMatchActivity(match);
           return activity ? [activity] : [];
         }),
-        verificationNotifications.flatMap((notification) => {
-          const activity = toDashboardVerificationActivity(notification);
+        dashboardNotifications.flatMap((notification) => {
+          const activity = toDashboardNotificationActivity(
+            notification,
+            userId,
+          );
           return activity ? [activity] : [];
         }),
       ),

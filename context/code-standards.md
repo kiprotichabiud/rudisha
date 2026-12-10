@@ -43,7 +43,7 @@
 
 ## Security
 - Secrets only from environment variables. Keep `.env.example` current.
-- Hash codes, encrypt answers, never log either.
+- Encrypt handover codes and verification answers with the application AES-256-GCM key; never log either.
 - Rate-limit code entry, answer submission and messages.
 
 ## Testing

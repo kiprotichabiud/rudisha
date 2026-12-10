@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  MatchStatus,
   Prisma,
   ReportStatus,
   type PrismaClient,
@@ -148,10 +149,30 @@ export async function listOwnReportPhotos(userId: string, reportId: string) {
 export async function getPhotoBytes(userId: string, photoId: string) {
   const photo = await prisma.reportPhoto.findUnique({
     where: { id: photoId },
-    select: { id: true, report: { select: { reporterId: true, type: true } } },
+    select: {
+      id: true,
+      report: {
+        select: {
+          reporterId: true,
+          type: true,
+          foundMatches: {
+            where: {
+              status: { in: [MatchStatus.VERIFIED, MatchStatus.CLOSED] },
+              lostReport: { reporterId: userId },
+            },
+            take: 1,
+            select: { id: true },
+          },
+        },
+      },
+    },
   });
   if (!photo) throw new NotFound();
-  if (photo.report.reporterId !== userId) throw new Forbidden();
+  const isVerifiedOwner =
+    photo.report.type === "FOUND" && photo.report.foundMatches.length > 0;
+  if (photo.report.reporterId !== userId && !isVerifiedOwner) {
+    throw new Forbidden();
+  }
   const data = await prisma.reportPhotoData.findUnique({
     where: { photoId },
     select: { bytes: true },

@@ -19,6 +19,7 @@ import {
 } from "@/lib/verification";
 import { decryptAnswer, encryptAnswer } from "@/lib/crypto/answers";
 import { prisma } from "@/server/db/client";
+import { createHandover } from "@/server/services/handover";
 
 export class NotFound extends Error {
   constructor() {
@@ -332,6 +333,10 @@ export async function reviewAttempt(
         },
       });
       if (lostReportUpdate.count !== 1) throw new InvalidState();
+    }
+
+    if (outcome.lostReportStatus === ReportStatus.HANDOVER) {
+      await createHandover(tx, attempt.matchId, now);
     }
 
     await tx.notification.create({
